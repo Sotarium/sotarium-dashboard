@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
-import { getTotalDue } from '@/lib/interest';
+import { getTotalDue, getInterest } from '@/lib/interest';
 
 const NP_IPN_SECRET = process.env.NOWPAYMENTS_IPN_SECRET || '';
 const SYSTEM_TICKET_ID = 'c4e47994-0742-42f1-9dc7-8a16daeae8c6';
@@ -161,6 +161,54 @@ export async function POST(req: Request) {
     }
 
     console.log(`[webhook] Successfully credited $${deltaToCredit.toFixed(2)} to loan ${targetLoan.id}. Total paid: $${newPaid.toFixed(2)} / $${totalDue.toFixed(2)}${isFullyPaid ? ' (COMPLETED)' : ''}`);
+
+    // Credit 5% of payback fee (interest) to referrer if borrower was referred & loan just completed
+    if (isFullyPaid && targetLoan.status !== 'completed' && targetLoan.status !== 'repaid') {
+      const { data: refLink } = await supabase
+        .from('support_messages')
+        .select('sender_id, message')
+        .eq('ticket_id', SYSTEM_TICKET_ID)
+        .eq('sender_role', 'referral_link')
+        .eq('sender_name', targetLoan.user_id)
+        .maybeSingle();
+
+      if (refLink?.sender_id && refLink.sender_id !== targetLoan.user_id) {
+        const { data: existingReward } = await supabase
+          .from('support_messages')
+          .select('id')
+          .eq('ticket_id', SYSTEM_TICKET_ID)
+          .eq('sender_role', 'referral_reward')
+          .eq('sender_name', String(targetLoan.id))
+          .maybeSingle();
+
+        if (!existingReward) {
+          const feeAmount = getInterest(principal);
+          const rewardUsd = Math.round(feeAmount * 0.05 * 10000) / 10000;
+          if (rewardUsd > 0) {
+            let fromUserName = 'Borrower';
+            try {
+              fromUserName = JSON.parse(refLink.message).referredUsername || 'Borrower';
+            } catch {}
+
+            await supabase.from('support_messages').insert({
+              ticket_id: SYSTEM_TICKET_ID,
+              sender_id: refLink.sender_id,
+              sender_name: String(targetLoan.id),
+              sender_role: 'referral_reward',
+              message: JSON.stringify({
+                loanId: targetLoan.id,
+                fromUserId: targetLoan.user_id,
+                fromUserName,
+                loanPrincipal: principal,
+                feeAmount,
+                rewardUsd,
+                createdAt: new Date().toISOString(),
+              }),
+            });
+          }
+        }
+      }
+    }
 
     return NextResponse.json({ ok: true, credited: deltaToCredit });
   } catch (err) {

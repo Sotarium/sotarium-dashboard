@@ -51,6 +51,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
+    // Capture ?ref= from URL for affiliate attribution
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const refParam = params.get('ref');
+      if (refParam && /^\d{17,20}$/.test(refParam)) {
+        localStorage.setItem('sotarium_ref', refParam);
+      }
+    } catch {}
+
     // 1. INSTANT SYNCHRONOUS LOCAL RESTORATION for smooth render
     let sessionUser: DiscordUser | null = null;
     try {
@@ -112,6 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (userData: LoginTokenPayload) => {
     try {
       const hwid = await getClientHWID();
+      let ref = '';
+      try {
+        ref = localStorage.getItem('sotarium_ref') || '';
+      } catch {}
       const res = await fetch('/api/users/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -120,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           tokenType: userData.tokenType,
           supabaseAccessToken: userData.supabaseAccessToken,
           hwid,
+          ref,
         }),
       });
 

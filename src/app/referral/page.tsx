@@ -431,10 +431,16 @@ export default function ReferralPage() {
                         </svg>
                         {hoveredIdx !== null && chartPoints.points[hoveredIdx] && (
                           <div
-                            className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg bg-[#1e1e22] border border-white/[0.1] px-2.5 py-1.5 text-xs shadow-lg"
+                            className={`pointer-events-none absolute z-10 whitespace-nowrap rounded-lg bg-[#1e1e22] border border-white/[0.1] px-2.5 py-1.5 text-xs shadow-lg ${
+                              hoveredIdx >= 5
+                                ? '-translate-x-full'
+                                : hoveredIdx === 0
+                                  ? 'translate-x-0'
+                                  : '-translate-x-1/2'
+                            }`}
                             style={{
-                              left: `${56 + (chartPoints.points[hoveredIdx].x / 744) * 744}px`,
-                              top: `${Math.max(8, chartPoints.points[hoveredIdx].y - 38)}px`,
+                              left: `${56 + chartPoints.points[hoveredIdx].x}px`,
+                              top: `${Math.max(8, chartPoints.points[hoveredIdx].y - 44)}px`,
                             }}
                           >
                             <div className="text-[10px] text-[#9aa3a8]">{chartPoints.points[hoveredIdx].label}</div>

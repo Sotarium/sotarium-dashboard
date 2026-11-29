@@ -113,8 +113,13 @@ export default function ReferralPage() {
   const totalReferrals = data?.totalReferrals ?? 0;
   const refereeVolume = (data?.rewards || []).reduce((acc, r) => acc + (r.loanPrincipal || 0), 0);
 
-  // Build 7-point SVG chart
-  const chartPoints = (() => {
+  // Build 7-point SVG chart (computed in state/effect to avoid prerender new Date() error)
+  const [chartPoints, setChartPoints] = useState({
+    line: 'M 0 330 L 744 330',
+    area: 'M 0 330 L 744 330 L 744 330 L 0 330 Z',
+  });
+
+  useEffect(() => {
     const pts = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
@@ -133,8 +138,8 @@ export default function ReferralPage() {
     }));
     const line = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
     const area = `${line} L 744 330 L 0 330 Z`;
-    return { line, area };
-  })();
+    setChartPoints({ line, area });
+  }, [data, statTab]);
 
   return (
     <div className="flex w-full justify-center pb-[40px] pt-[35px] animate-in fade-in duration-300">
@@ -269,7 +274,7 @@ export default function ReferralPage() {
               </div>
 
               {/* Right Column */}
-              <div className="flex w-full min-w-0 shrink-0 flex-col items-start gap-[24px] xl:w-[848px]">
+              <div className="flex w-full min-w-0 flex-1 flex-col items-start gap-[24px]">
 
                 {/* Overview */}
                 <div className="flex w-full shrink-0 flex-col items-start justify-center gap-[16px]">
@@ -417,7 +422,7 @@ export default function ReferralPage() {
                   <div className="flex w-full shrink-0 items-center justify-between">
                     <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">Referees</p>
                   </div>
-                  <div className="flex w-full shrink-0 flex-col items-center gap-[12px] xl:w-[848px]">
+                  <div className="flex w-full flex-col items-center gap-[12px]">
                     <div className="w-full max-w-full overflow-x-auto overflow-y-hidden xl:overflow-visible">
                       <div className="relative w-[848px] shrink-0 rounded-[12px] xl:w-full" style={{ minHeight: 164 }}>
                         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />

@@ -240,7 +240,7 @@ export default function ReferralPage() {
                     ) : (
                       <>
                         <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#181818] border border-white/[0.06] px-3 py-2">
-                          <span className="text-xs text-[#9aa3a8] truncate select-all">{referralLink}</span>
+                          <span className="text-xs text-[#9aa3a8] break-all select-all">{referralLink}</span>
                           <button
                             type="button"
                             onClick={copyLink}
@@ -252,7 +252,7 @@ export default function ReferralPage() {
                         <form onSubmit={handleSaveCode} className="flex w-full items-center gap-2">
                           <input
                             type="text"
-                            placeholder="Custom code (e.g. slax)"
+                            placeholder="Custom code"
                             value={customCode}
                             onChange={(e) => setCustomCode(e.target.value)}
                             maxLength={20}

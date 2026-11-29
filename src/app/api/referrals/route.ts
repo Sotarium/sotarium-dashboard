@@ -102,9 +102,22 @@ export async function GET() {
       })
     );
 
+    // 4. Fetch custom referral code if set
+    const { data: codeRow } = await supabase
+      .from('support_messages')
+      .select('sender_name')
+      .eq('ticket_id', SYSTEM_TICKET_ID)
+      .eq('sender_role', 'referral_code')
+      .eq('sender_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const referralCode = codeRow?.sender_name || userId;
+
     return NextResponse.json({
-      referralCode: userId,
-      referralLink: `https://sotarium.vercel.app/login?ref=${userId}`,
+      referralCode,
+      referralLink: `https://sotarium.vercel.app/login?ref=${referralCode}`,
       totalEarnedUsd: Number(totalEarnedUsd.toFixed(2)),
       availableBalanceUsd: Number(availableBalanceUsd.toFixed(2)),
       totalReferrals: referrals.length,
@@ -271,5 +284,61 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error('Failed to claim referral payout:', err);
     return NextResponse.json({ error: 'Failed to submit payout request' }, { status: 500 });
+  }
+}
+
+export async function PUT(request: Request) {
+  try {
+    const session = await getAuthenticatedSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized: Sign in required' }, { status: 401 });
+    }
+
+    const { code } = await request.json();
+    const clean = String(code || '').trim().toLowerCase();
+
+    if (!/^[a-z0-9_-]{3,20}$/.test(clean)) {
+      return NextResponse.json(
+        { error: 'Code must be 3–20 characters (letters, numbers, - or _)' },
+        { status: 400 }
+      );
+    }
+
+    const { data: existing } = await supabase
+      .from('support_messages')
+      .select('sender_id')
+      .eq('ticket_id', SYSTEM_TICKET_ID)
+      .eq('sender_role', 'referral_code')
+      .eq('sender_name', clean)
+      .maybeSingle();
+
+    if (existing && existing.sender_id !== session.userId) {
+      return NextResponse.json({ error: 'That referral code is already taken' }, { status: 409 });
+    }
+
+    // Remove previous code for this user if any, then insert new one
+    await supabase
+      .from('support_messages')
+      .delete()
+      .eq('ticket_id', SYSTEM_TICKET_ID)
+      .eq('sender_role', 'referral_code')
+      .eq('sender_id', session.userId);
+
+    await supabase.from('support_messages').insert({
+      ticket_id: SYSTEM_TICKET_ID,
+      sender_id: session.userId,
+      sender_name: clean,
+      sender_role: 'referral_code',
+      message: JSON.stringify({ code: clean, updatedAt: new Date().toISOString() }),
+    });
+
+    return NextResponse.json({
+      success: true,
+      referralCode: clean,
+      referralLink: `https://sotarium.vercel.app/login?ref=${clean}`,
+    });
+  } catch (err) {
+    console.error('Failed to set custom referral code:', err);
+    return NextResponse.json({ error: 'Failed to save referral code' }, { status: 500 });
   }
 }

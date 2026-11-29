@@ -120,19 +120,33 @@ export async function POST(req: Request) {
         role,
       });
 
-      // Record referral link if a valid referrer Discord ID was passed on signup
-      if (typeof ref === 'string' && /^\d{17,20}$/.test(ref) && ref !== verifiedId) {
-        await supabase.from('support_messages').insert({
-          ticket_id: SYSTEM_TICKET_ID,
-          sender_id: ref,
-          sender_name: verifiedId,
-          sender_role: 'referral_link',
-          message: JSON.stringify({
-            referredUserId: verifiedId,
-            referredUsername: verifiedUsername || 'Discord Member',
-            referredAvatar: verifiedAvatar || 'https://cdn.discordapp.com/embed/avatars/0.png',
-          }),
-        });
+      // Record referral link if a valid referrer Discord ID or custom code was passed on signup
+      if (typeof ref === 'string' && ref.trim()) {
+        const cleanRef = ref.trim().toLowerCase();
+        let referrerId: string | null = /^\d{17,20}$/.test(cleanRef) ? cleanRef : null;
+        if (!referrerId && /^[a-z0-9_-]{3,20}$/.test(cleanRef)) {
+          const { data: codeRow } = await supabase
+            .from('support_messages')
+            .select('sender_id')
+            .eq('ticket_id', SYSTEM_TICKET_ID)
+            .eq('sender_role', 'referral_code')
+            .eq('sender_name', cleanRef)
+            .maybeSingle();
+          if (codeRow?.sender_id) referrerId = codeRow.sender_id;
+        }
+        if (referrerId && referrerId !== verifiedId) {
+          await supabase.from('support_messages').insert({
+            ticket_id: SYSTEM_TICKET_ID,
+            sender_id: referrerId,
+            sender_name: verifiedId,
+            sender_role: 'referral_link',
+            message: JSON.stringify({
+              referredUserId: verifiedId,
+              referredUsername: verifiedUsername || 'Discord Member',
+              referredAvatar: verifiedAvatar || 'https://cdn.discordapp.com/embed/avatars/0.png',
+            }),
+          });
+        }
       }
     }
 

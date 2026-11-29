@@ -53,6 +53,9 @@ export default function ReferralPage() {
   const [claiming, setClaiming] = useState(false);
   const [claimMsg, setClaimMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [showClaimModal, setShowClaimModal] = useState(false);
+  const [customCode, setCustomCode] = useState('');
+  const [savingCode, setSavingCode] = useState(false);
+  const [codeMsg, setCodeMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const fetchReferrals = useCallback(async () => {
     try {
@@ -82,6 +85,32 @@ export default function ReferralPage() {
     navigator.clipboard.writeText(referralLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleSaveCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customCode.trim()) return;
+    setSavingCode(true);
+    setCodeMsg(null);
+    try {
+      const res = await fetch('/api/referrals', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: customCode.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setCodeMsg({ type: 'err', text: json.error || 'Failed to save code' });
+      } else {
+        setData((prev) => (prev ? { ...prev, referralCode: json.referralCode, referralLink: json.referralLink } : prev));
+        setCustomCode('');
+        setCodeMsg({ type: 'ok', text: 'Custom link saved!' });
+      }
+    } catch {
+      setCodeMsg({ type: 'err', text: 'Network error' });
+    } finally {
+      setSavingCode(false);
+    }
   };
 
   const handleClaim = async (e: React.FormEvent) => {
@@ -209,16 +238,40 @@ export default function ReferralPage() {
                     {loading ? (
                       <p className="text-[13px] leading-[20px] text-[#9aa3a8]">Reading your referral state…</p>
                     ) : (
-                      <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#181818] border border-white/[0.06] px-3 py-2">
-                        <span className="text-xs text-[#9aa3a8] truncate select-all">{referralLink}</span>
-                        <button
-                          type="button"
-                          onClick={copyLink}
-                          className="shrink-0 rounded-[7px] bg-[#acff46] px-3 py-1.5 text-xs font-bold text-[#1c1f2e] hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer"
-                        >
-                          {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
-                        </button>
-                      </div>
+                      <>
+                        <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#181818] border border-white/[0.06] px-3 py-2">
+                          <span className="text-xs text-[#9aa3a8] truncate select-all">{referralLink}</span>
+                          <button
+                            type="button"
+                            onClick={copyLink}
+                            className="shrink-0 rounded-[7px] bg-[#acff46] px-3 py-1.5 text-xs font-bold text-[#1c1f2e] hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer"
+                          >
+                            {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+                          </button>
+                        </div>
+                        <form onSubmit={handleSaveCode} className="flex w-full items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Custom code (e.g. slax)"
+                            value={customCode}
+                            onChange={(e) => setCustomCode(e.target.value)}
+                            maxLength={20}
+                            className="flex-1 min-w-0 px-3 py-2 rounded-[8px] bg-[#181818] border border-white/[0.06] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white/25"
+                          />
+                          <button
+                            type="submit"
+                            disabled={savingCode || !customCode.trim()}
+                            className="shrink-0 rounded-[8px] bg-white/[0.08] hover:bg-white/[0.14] px-3 py-2 text-xs font-semibold text-white transition-colors disabled:opacity-40 cursor-pointer"
+                          >
+                            {savingCode ? '...' : 'Set'}
+                          </button>
+                        </form>
+                        {codeMsg && (
+                          <p className={`text-[11px] ${codeMsg.type === 'ok' ? 'text-[#acff46]' : 'text-red-400'}`}>
+                            {codeMsg.text}
+                          </p>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>

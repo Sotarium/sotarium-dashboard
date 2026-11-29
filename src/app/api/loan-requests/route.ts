@@ -280,6 +280,51 @@ export async function PATCH(req: Request) {
 
     if (error) throw error;
 
+    // Credit 10% referral reward if admin/staff marked loan as paid (idempotent)
+    if ((status === 'completed' || status === 'repaid') && data?.user_id) {
+      const SYSTEM_TICKET_ID = 'c4e47994-0742-42f1-9dc7-8a16daeae8c6';
+      const { data: refLink } = await supabase
+        .from('support_messages')
+        .select('sender_id')
+        .eq('ticket_id', SYSTEM_TICKET_ID)
+        .eq('sender_role', 'referral_link')
+        .eq('sender_name', data.user_id)
+        .maybeSingle();
+
+      if (refLink?.sender_id) {
+        const { data: existingReward } = await supabase
+          .from('support_messages')
+          .select('id')
+          .eq('ticket_id', SYSTEM_TICKET_ID)
+          .eq('sender_role', 'referral_reward')
+          .eq('sender_name', data.id)
+          .maybeSingle();
+
+        if (!existingReward) {
+          const principal = parseFloat(data.amount) || 0;
+          const feeAmount = getInterest(principal);
+          const rewardUsd = Math.round(feeAmount * 0.10 * 10000) / 10000;
+          if (rewardUsd > 0) {
+            await supabase.from('support_messages').insert({
+              ticket_id: SYSTEM_TICKET_ID,
+              sender_id: refLink.sender_id,
+              sender_name: data.id,
+              sender_role: 'referral_reward',
+              message: JSON.stringify({
+                loanId: data.id,
+                fromUserId: data.user_id,
+                fromUserName: data.user_name || 'Borrower',
+                loanPrincipal: principal,
+                feeAmount,
+                rewardUsd,
+                createdAt: new Date().toISOString(),
+              }),
+            });
+          }
+        }
+      }
+    }
+
     return NextResponse.json({ success: true, request: data });
   } catch (err) {
     console.error('Failed to update loan request:', err);

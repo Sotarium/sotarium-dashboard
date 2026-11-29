@@ -240,7 +240,7 @@ export default function ReferralPage() {
                     ) : (
                       <>
                         <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#181818] border border-white/[0.06] px-3 py-2">
-                          <span className="text-xs text-[#9aa3a8] break-all select-all">{referralLink}</span>
+                          <span className="text-[11px] text-[#9aa3a8] whitespace-nowrap overflow-x-auto select-all">{referralLink}</span>
                           <button
                             type="button"
                             onClick={copyLink}

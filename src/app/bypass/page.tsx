@@ -198,7 +198,7 @@ export default function BypassPage() {
 
                       {/* Checkmark Columns for each tier */}
                       {TIERS.map((tier) => {
-                        const isChecked = maxLimit >= tier;
+                        const isChecked = maxLimit === tier;
 
                         return (
                           <td key={tier} className="py-3.5 px-2 text-center">

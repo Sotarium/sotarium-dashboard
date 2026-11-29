@@ -319,8 +319,8 @@ export default function OverviewPage() {
           >
             <defs>
               <linearGradient id="paybackAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#7974FF" stopOpacity="0.30" />
-                <stop offset="100%" stopColor="#7974FF" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.30" />
+                <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
               </linearGradient>
             </defs>
 
@@ -351,7 +351,7 @@ export default function OverviewPage() {
               <path
                 d={linePath}
                 fill="none"
-                stroke="#7974FF"
+                stroke="#3b82f6"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"

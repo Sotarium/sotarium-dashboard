@@ -507,7 +507,7 @@ export default function ReferralPage() {
                   <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">How it works</p>
                   <div className="relative flex w-full shrink-0 flex-col items-start overflow-clip rounded-[12px] soteria-card p-[24px]">
                     <p className="relative text-[14px] leading-[22px] text-[#9aa3a8]">
-                      Earn <span className="text-white font-semibold">10%</span> of payback fees when your referees repay. Claim at <span className="text-white font-semibold">$1.00+</span> in SOL, ETH, LTC, or BTC.
+                      Earn <span className="text-white font-semibold">10%</span> of payback fees when your referees repay. Claim at <span className="text-white font-semibold">$1.00+</span>
                     </p>
                   </div>
                 </div>

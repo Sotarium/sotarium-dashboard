@@ -88,7 +88,7 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
   return (
     <aside className={`
       w-[260px] h-screen fixed left-0 top-0 flex flex-col justify-between p-4
-      bg-black select-none z-40 border-r border-white/[0.05]
+      bg-[#121215] select-none z-40 border-r border-white/[0.06]
       transition-transform duration-300 ease-in-out font-sans
       ${isOpen ? 'translate-x-0' : '-translate-x-full'}
       md:translate-x-0

@@ -113,7 +113,7 @@ export default function ReferralPage() {
   const totalReferrals = data?.totalReferrals ?? 0;
   const refereeVolume = (data?.rewards || []).reduce((acc, r) => acc + (r.loanPrincipal || 0), 0);
 
-  // Build simple 7-point SVG path for Statistics chart
+  // Build 7-point SVG chart
   const chartPoints = (() => {
     const pts = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
@@ -133,294 +133,342 @@ export default function ReferralPage() {
     }));
     const line = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
     const area = `${line} L 744 330 L 0 330 Z`;
-    return { line, area, maxVal: Math.max(...pts, 0) };
+    return { line, area };
   })();
 
   return (
-    <div className="flex w-full justify-center pb-[40px] pt-[12px] animate-in fade-in duration-300">
-      <div className="flex w-full max-w-[1201px] flex-col items-start gap-[28px]">
+    <div className="flex w-full justify-center pb-[40px] pt-[35px] animate-in fade-in duration-300">
+      <div className="flex w-full max-w-[1201px] flex-col items-start gap-[32px] px-[16px] xl:gap-[52px] xl:px-0">
+
         {/* Header */}
-        <div className="flex w-full items-center">
-          <h1 className="whitespace-nowrap text-[25px] tracking-[0.5px] text-white font-bold italic">
-            affiliates
-          </h1>
+        <div className="flex w-full flex-col items-start gap-[28px]">
+          <div className="flex w-full flex-col items-center justify-center">
+            <div className="flex w-full items-center">
+              <div className="flex w-full shrink-0 flex-col items-start gap-[20px] xl:w-[420px]">
+                <div className="flex w-full shrink-0 flex-wrap items-center gap-[12px] xl:flex-nowrap xl:gap-[20px]">
+                  <div className="flex shrink-0 items-center gap-[10px]">
+                    <h1 className="whitespace-nowrap text-[25px] tracking-[0.5px] text-white font-bold italic">affiliates</h1>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Main Two-Column Layout */}
-        <div className="flex w-full flex-col items-start gap-[24px] xl:flex-row xl:gap-[32px]">
-          {/* Left Column */}
-          <div className="flex w-full shrink-0 flex-col items-start gap-[16px] xl:w-[320px]">
-            {/* Tier / Rate Card */}
-            <div className="relative flex w-full flex-col items-center gap-[20px] overflow-clip rounded-[12px] p-[24px]">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[12px]"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(ellipse at 50% 0%, rgba(170,192,225,0.22) 0%, rgba(14,19,31,0) 70%), linear-gradient(90deg, rgb(14, 19, 31) 0%, rgb(14, 19, 31) 100%)",
-                }}
-              />
-              <div className="relative flex flex-col items-center gap-[2px] text-center">
-                <p className="whitespace-nowrap text-[44px] leading-[52px] tracking-[0.88px] text-[#acff46] font-bold italic">
-                  5%
-                </p>
-                <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-[#aac0e1]">
-                  Payback fee share
-                </p>
-              </div>
-              <div className="relative h-px w-full bg-white/[0.08]" />
-              <p className="relative w-full text-center text-[13px] font-medium leading-[20px] text-[#9aa3a8]">
-                Earn <span className="text-white font-semibold">5%</span> of payback fees when your referees repay.
-              </p>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{ borderRadius: 12, boxShadow: 'inset 0px 5px 0px 0px rgba(114, 144, 231, 0.04)' }}
-              />
-            </div>
+        {/* Body */}
+        <div className="flex w-full shrink-0 flex-col items-start xl:w-[1201px]">
+          <div className="flex w-full shrink-0 flex-col items-start xl:w-[1200px]">
+            <div className="flex w-full flex-col items-start gap-[24px] xl:flex-row xl:gap-[32px]">
 
-            {/* Your Referral Link Card */}
-            <div className="relative flex w-full flex-col items-start gap-[14px] overflow-clip rounded-[12px] bg-[#0e131f] p-[24px]">
-              <p className="whitespace-nowrap text-[16px] font-bold leading-[24px] text-white">
-                Your Referral link
-              </p>
-              <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#131a29] border border-white/[0.06] px-3 py-2">
-                <span className="text-xs text-[#9aa3a8] truncate select-all">{referralLink}</span>
-                <button
-                  type="button"
-                  onClick={copyLink}
-                  className="shrink-0 rounded-[7px] bg-[#acff46] px-3 py-1.5 text-xs font-bold text-[#1c1f2e] hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer"
-                >
-                  {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
-                </button>
-              </div>
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }}
-              />
-            </div>
+              {/* Left Sidebar */}
+              <div className="flex w-full shrink-0 flex-col items-start gap-[16px] xl:w-[320px]">
 
-            {/* Preserved Claim Payout Form */}
-            <form onSubmit={handleClaim} className="w-full soteria-card p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">Claim Payout</h3>
-                <span className="text-[11px] text-neutral-500">Min $0.50</span>
-              </div>
+                {/* Rate Card */}
+                <div className="relative flex w-full flex-col items-center gap-[24px] overflow-clip rounded-[12px] p-[24px]">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[12px]"
+                    style={{
+                      backgroundImage:
+                        "url(\"data:image/svg+xml;utf8,<svg viewBox='0 0 320 308' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%25' width='100%25' fill='url(%23grad)' opacity='0.20000000298023224'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-1.0051e-13 21.201 -30.669 -2.1693e-13 160 1.1284e-12)'><stop stop-color='rgba(170,192,225,1)' offset='0'/><stop stop-color='rgba(135,152,180,0.75)' offset='0.25'/><stop stop-color='rgba(99,112,136,0.5)' offset='0.5'/><stop stop-color='rgba(64,71,91,0.25)' offset='0.75'/><stop stop-color='rgba(28,31,46,0)' offset='1'/></radialGradient></defs></svg>\"), linear-gradient(90deg, rgb(14, 19, 31) 0%, rgb(14, 19, 31) 100%)",
+                    }}
+                  />
+                  <div className="relative flex shrink-0 flex-col items-center gap-[2px] text-center">
+                    <p className="whitespace-nowrap text-[44px] leading-[52px] tracking-[0.88px] text-[#acff46] font-bold italic">5%</p>
+                    <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-[#aac0e1]">Payback fee share</p>
+                  </div>
+                  {/* Divider */}
+                  <span className="relative h-px w-full shrink-0 bg-white/[0.08]" />
+                  <div className="relative flex w-full shrink-0 flex-col items-start gap-[12px]">
+                    <p className="w-full text-center text-[14px] font-semibold leading-[20px] text-white">
+                      <span className="text-[#9aa3a8]">Earn 5% of payback fees when your referees repay a loan.</span>
+                    </p>
+                  </div>
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
+                    style={{ borderRadius: 12, boxShadow: 'inset 0px 5px 0px 0px rgba(114, 144, 231, 0.04)' }}
+                  />
+                </div>
 
-              <div className="grid grid-cols-4 gap-2">
-                {COINS.map((coin) => {
-                  const active = selectedCoin.symbol === coin.symbol;
-                  return (
-                    <button
-                      type="button"
-                      key={coin.symbol}
-                      onClick={() => setSelectedCoin(coin)}
-                      className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border transition-all cursor-pointer bg-gradient-to-b ${coin.bg} ${
-                        active ? `${coin.border} ring-1 ring-inset ${coin.ring}` : 'border-white/[0.06] hover:border-white/20'
+                {/* Referral Code Card */}
+                <div className="relative flex w-full flex-col items-start gap-[16px] overflow-clip rounded-[12px] bg-[#0e131f] p-[24px]">
+                  <p className="whitespace-nowrap text-[16px] font-bold leading-[24px] text-white">Your Referral link</p>
+                  <div className="flex w-full shrink-0 flex-col items-start gap-[16px]">
+                    {loading ? (
+                      <p className="text-[13px] leading-[20px] text-[#9aa3a8]">Reading your referral state…</p>
+                    ) : (
+                      <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#131a29] border border-white/[0.06] px-3 py-2">
+                        <span className="text-xs text-[#9aa3a8] truncate select-all">{referralLink}</span>
+                        <button
+                          type="button"
+                          onClick={copyLink}
+                          className="shrink-0 rounded-[7px] bg-[#acff46] px-3 py-1.5 text-xs font-bold text-[#1c1f2e] hover:opacity-90 transition-opacity flex items-center gap-1 cursor-pointer"
+                        >
+                          {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Claim Payout Form — preserved exactly */}
+                <form onSubmit={handleClaim} className="w-full soteria-card p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-white">Claim Payout</h3>
+                    <span className="text-[11px] text-neutral-500">Min $0.50</span>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2">
+                    {COINS.map((coin) => {
+                      const active = selectedCoin.symbol === coin.symbol;
+                      return (
+                        <button
+                          type="button"
+                          key={coin.symbol}
+                          onClick={() => setSelectedCoin(coin)}
+                          className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border transition-all cursor-pointer bg-gradient-to-b ${coin.bg} ${
+                            active ? `${coin.border} ring-1 ring-inset ${coin.ring}` : 'border-white/[0.06] hover:border-white/20'
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={coin.icon} alt={coin.name} className="w-6 h-6 rounded-full" />
+                          <span className={`text-[11px] font-bold ${active ? coin.text : 'text-white'}`}>{coin.symbol}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder={`Your ${selectedCoin.symbol} address...`}
+                    value={payoutAddress}
+                    onChange={(e) => setPayoutAddress(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#181818] border border-white/[0.06] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white/25"
+                  />
+
+                  {claimMsg && (
+                    <div
+                      className={`text-xs px-3 py-2 rounded-xl ${
+                        claimMsg.type === 'ok' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
                       }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={coin.icon} alt={coin.name} className="w-6 h-6 rounded-full" />
-                      <span className={`text-[11px] font-bold ${active ? coin.text : 'text-white'}`}>{coin.symbol}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                      {claimMsg.text}
+                    </div>
+                  )}
 
-              <input
-                type="text"
-                placeholder={`Your ${selectedCoin.symbol} address...`}
-                value={payoutAddress}
-                onChange={(e) => setPayoutAddress(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#181818] border border-white/[0.06] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white/25"
-              />
-
-              {claimMsg && (
-                <div
-                  className={`text-xs px-3 py-2 rounded-xl ${
-                    claimMsg.type === 'ok' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
-                  }`}
-                >
-                  {claimMsg.text}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={claiming || available < 0.5 || !payoutAddress.trim()}
-                className="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                {claiming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
-                <span>{claiming ? 'Submitting...' : `Claim $${available.toFixed(2)} in ${selectedCoin.symbol}`}</span>
-              </button>
-            </form>
-          </div>
-
-          {/* Right Column */}
-          <div className="flex w-full min-w-0 flex-1 flex-col items-start gap-[24px]">
-            {/* Overview */}
-            <div className="flex w-full flex-col items-start gap-[16px]">
-              <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">
-                Overview
-              </p>
-              <div className="grid w-full grid-cols-1 sm:grid-cols-2 gap-[16px]">
-                {/* Referrals */}
-                <div className="relative flex flex-col items-start gap-[6px] overflow-clip rounded-[12px] bg-[#0e131f] px-[20px] py-[16px]">
-                  <p className="text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Referrals</p>
-                  <p className="text-[20px] font-bold leading-[30px] text-white">{totalReferrals}</p>
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
-                </div>
-
-                {/* Referee Volume */}
-                <div className="relative flex flex-col items-start gap-[6px] overflow-clip rounded-[12px] bg-[#0e131f] px-[20px] py-[16px]">
-                  <p className="text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Referee volume</p>
-                  <p className="text-[20px] font-bold leading-[30px] text-white">${refereeVolume.toFixed(2)}</p>
-                  <p className="text-[11px] leading-[16px] text-[#6d7680]">Total repaid principal by your referees</p>
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
-                </div>
-
-                {/* Total Earnings */}
-                <div className="relative flex flex-col items-start gap-[6px] overflow-clip rounded-[12px] bg-[#0e131f] px-[20px] py-[16px]">
-                  <p className="text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Total Earnings</p>
-                  <p className="text-[20px] font-bold leading-[30px] text-white">${totalEarned.toFixed(2)}</p>
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
-                </div>
-
-                {/* Claimable */}
-                <div
-                  className="relative flex items-center justify-between gap-[12px] overflow-clip rounded-[12px] px-[20px] py-[16px]"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(90deg, rgba(172, 255, 70, 0.16) 0%, rgba(172, 255, 70, 0) 100%), linear-gradient(90deg, rgb(14, 19, 31) 0%, rgb(14, 19, 31) 100%)',
-                  }}
-                >
-                  <div className="flex flex-col items-start gap-[6px]">
-                    <p className="text-[14px] font-medium leading-[20px] text-[#acff46]">Claimable</p>
-                    <p className="text-[20px] font-bold leading-[30px] text-white">${available.toFixed(2)}</p>
-                  </div>
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
-                </div>
-              </div>
-            </div>
-
-            {/* Statistics */}
-            <div className="flex w-full flex-col items-start gap-[16px]">
-              <div className="flex w-full items-center justify-between">
-                <p className="whitespace-nowrap text-[20px] font-bold italic leading-[30px] text-white">
-                  Statistics
-                </p>
-                <div className="flex items-center gap-[2px] rounded-[8px] bg-[#0e131f] p-[2px]">
                   <button
-                    type="button"
-                    onClick={() => setStatTab('volume')}
-                    className={`h-[32px] rounded-[7px] px-[12px] text-[14px] font-semibold transition-colors cursor-pointer ${
-                      statTab === 'volume' ? 'bg-[#131a29] text-white' : 'text-[#9aa3a8] hover:text-white'
-                    }`}
+                    type="submit"
+                    disabled={claiming || available < 0.5 || !payoutAddress.trim()}
+                    className="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    Volume
+                    {claiming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
+                    <span>{claiming ? 'Submitting...' : `Claim $${available.toFixed(2)} in ${selectedCoin.symbol}`}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatTab('referees')}
-                    className={`h-[32px] rounded-[7px] px-[12px] text-[14px] font-semibold transition-colors cursor-pointer ${
-                      statTab === 'referees' ? 'bg-[#131a29] text-white' : 'text-[#9aa3a8] hover:text-white'
-                    }`}
-                  >
-                    Referees
-                  </button>
-                </div>
+                </form>
               </div>
 
-              <div className="relative flex w-full flex-col items-start justify-center overflow-clip rounded-[12px] bg-[#0e131f] p-[24px]">
-                <div className="relative h-[240px] w-full overflow-hidden">
-                  <svg className="h-full w-full" viewBox="0 0 744 330" preserveAspectRatio="none">
-                    <defs>
-                      <linearGradient id="sp-af-area" x1="0" y1="0" x2="0" y2="1">
-                        <stop stopColor="#7974FF" />
-                        <stop offset="1" stopColor="#7974FF" stopOpacity="0" />
-                      </linearGradient>
-                    </defs>
-                    {[10, 90, 170, 250, 329].map((y) => (
-                      <line key={y} x1="0" y1={y} x2="744" y2={y} stroke="rgba(255,255,255,0.05)" strokeWidth="1" />
-                    ))}
-                    <path d={chartPoints.area} fill="url(#sp-af-area)" opacity="0.3" />
-                    <path
-                      d={chartPoints.line}
-                      fill="none"
-                      stroke="#7974FF"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </svg>
-                </div>
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
-              </div>
-            </div>
+              {/* Right Column */}
+              <div className="flex w-full min-w-0 shrink-0 flex-col items-start gap-[24px] xl:w-[848px]">
 
-            {/* How the commission works */}
-            <div className="flex w-full flex-col items-start gap-[16px]">
-              <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">
-                How the commission works
-              </p>
-              <div className="relative flex w-full flex-col items-start gap-[12px] overflow-clip rounded-[12px] bg-[#0e131f] p-[24px]">
-                <p className="text-[14px] leading-[22px] text-[#9aa3a8]">
-                  Share your invite link with borrowers. Whenever someone who signed up using your link repays a loan, you earn <span className="text-white font-semibold">5%</span> of the loan&apos;s payback fee automatically. Once your claimable balance reaches <span className="text-white font-semibold">$0.50</span>, claim it in SOL, ETH, LTC, or BTC.
-                </p>
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
-              </div>
-            </div>
-
-            {/* Referees Table */}
-            <div className="flex w-full flex-col items-start gap-[16px]">
-              <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">
-                Referees
-              </p>
-              <div className="relative w-full overflow-hidden rounded-[12px] bg-[#0e131f]">
-                <div className="grid grid-cols-[2fr_1fr_1fr] px-[24px] py-[12px] text-[14px] font-semibold tracking-[0.28px] text-[#9aa3a8] border-b border-white/[0.05]">
-                  <div>User</div>
-                  <div>Joined</div>
-                  <div className="text-right">Earned (5%)</div>
-                </div>
-
-                {loading ? (
-                  <div className="flex h-[120px] items-center justify-center text-[13px] text-[#9aa3a8]">
-                    Loading referees...
+                {/* Overview */}
+                <div className="flex w-full shrink-0 flex-col items-start justify-center gap-[16px]">
+                  <div className="flex shrink-0 items-center gap-[10px]">
+                    <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">Overview</p>
                   </div>
-                ) : !data?.referrals || data.referrals.length === 0 ? (
-                  <div className="flex h-[120px] items-center justify-center px-[32px] text-center text-[13px] text-[#9aa3a8]">
-                    No referees yet — share your referral link to start earning 5% of payback fees.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-white/[0.04]">
-                    {data.referrals.map((ref) => (
-                      <div key={ref.userId} className="grid grid-cols-[2fr_1fr_1fr] items-center px-[24px] py-[14px] hover:bg-white/[0.02] transition-colors">
-                        <div className="flex items-center gap-3 min-w-0">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={ref.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}
-                            alt={ref.username}
-                            className="w-7 h-7 rounded-full object-cover bg-neutral-800 shrink-0"
-                            onError={(e) => { (e.target as HTMLImageElement).src = 'https://cdn.discordapp.com/embed/avatars/0.png'; }}
-                          />
-                          <span className="text-sm font-semibold text-white truncate">{ref.username}</span>
-                        </div>
-                        <div className="text-xs text-[#9aa3a8]">
-                          {new Date(ref.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </div>
-                        <div className="text-right text-sm font-bold text-[#acff46]">
-                          +${ref.earnedUsd.toFixed(2)}
-                        </div>
+                  <div className="flex w-full shrink-0 flex-wrap content-start items-start gap-[16px]">
+
+                    {/* Referrals */}
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] px-[20px] py-[16px]">
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                      <p className="relative w-full text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Referrals</p>
+                      <p className="relative whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
+                        {loading ? '…' : totalReferrals}
+                      </p>
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
+                    </div>
+
+                    {/* Referee Volume */}
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] px-[20px] py-[16px]">
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                      <p className="relative w-full text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Referee volume</p>
+                      <p className="whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
+                        {loading ? '…' : `$${refereeVolume.toFixed(2)}`}
+                      </p>
+                      <p className="relative w-full text-[11px] leading-[16px] text-[#6d7680]">Total repaid principal by your referees</p>
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
+                    </div>
+
+                    {/* Total Earnings */}
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] px-[20px] py-[16px]">
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                      <p className="relative w-full text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Total Earnings</p>
+                      <p className="whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
+                        {loading ? '…' : `$${totalEarned.toFixed(2)}`}
+                      </p>
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
+                    </div>
+
+                    {/* Claimable */}
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] items-center justify-between gap-[12px] overflow-clip rounded-[12px] border border-solid border-[rgba(172,255,70,0)] px-[20px] py-[16px]">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-[12px]"
+                        style={{ backgroundImage: 'linear-gradient(90deg, rgba(172, 255, 70, 0.16) 0%, rgba(172, 255, 70, 0) 100%), linear-gradient(90deg, rgb(14, 19, 31) 0%, rgb(14, 19, 31) 100%)' }}
+                      />
+                      <div className="relative flex min-w-0 shrink flex-col items-start gap-[6px]">
+                        <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-[#acff46]">Claimable</p>
+                        <p className="whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
+                          {loading ? '…' : `$${available.toFixed(2)}`}
+                        </p>
                       </div>
-                    ))}
+                      <button
+                        type="button"
+                        disabled={available < 0.5}
+                        onClick={() => document.querySelector<HTMLInputElement>('input[placeholder*="address"]')?.focus()}
+                        className="relative flex h-[44px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[16px] py-[10px] disabled:opacity-40 cursor-pointer"
+                      >
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px]">
+                          <span className="absolute inset-0 rounded-[7px] bg-[#acff46]" />
+                          <span className="absolute inset-0 rounded-[7px]" style={{ mixBlendMode: 'plus-lighter', backgroundImage: 'linear-gradient(to left, rgba(255,255,255,0), rgba(255,255,255,0.15) 50%, rgba(255,255,255,0))' }} />
+                        </span>
+                        <span className="relative whitespace-nowrap text-center text-[14px] font-bold leading-[20px] text-[#1c1f2e]">Claim</span>
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 7, boxShadow: 'inset 0px 2px 0px 0px rgba(255,255,255,0.3)' }} />
+                      </button>
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
+                    </div>
                   </div>
-                )}
+                </div>
+
+                {/* Statistics */}
+                <div className="flex w-full shrink-0 flex-col items-start gap-[16px]">
+                  <div className="flex w-full shrink-0 items-center justify-between">
+                    <p className="whitespace-nowrap text-[20px] font-bold italic leading-[30px] text-white">Statistics</p>
+                    <div className="relative flex shrink-0 items-center gap-[2px] rounded-[8px] p-[2px]">
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[8px] bg-[#0e131f]" />
+                      <button
+                        type="button"
+                        onClick={() => setStatTab('volume')}
+                        className={`relative flex h-[32px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[12px] py-[8px] cursor-pointer ${statTab === 'volume' ? '' : ''}`}
+                      >
+                        {statTab === 'volume' && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px] bg-[#131a29]" />}
+                        <span className={`relative whitespace-nowrap text-[14px] font-semibold leading-[20px] ${statTab === 'volume' ? 'text-white' : 'text-[#9aa3a8]'}`}>Volume</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStatTab('referees')}
+                        className={`relative flex h-[32px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[12px] py-[8px] cursor-pointer`}
+                      >
+                        {statTab === 'referees' && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px] bg-[#131a29]" />}
+                        <span className={`relative whitespace-nowrap text-[14px] font-semibold leading-[20px] ${statTab === 'referees' ? 'text-white' : 'text-[#9aa3a8]'}`}>Referees</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="relative flex w-full shrink-0 flex-col items-start justify-center overflow-clip rounded-[12px] p-[24px]">
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                    <div className="relative h-[348px] w-full shrink-0 overflow-x-auto overflow-y-clip xl:overflow-clip">
+                      <div className="relative h-full w-[800px] xl:w-full">
+                        {/* Y-axis labels */}
+                        <div className="absolute left-0 top-0 flex flex-col items-start gap-[37px] whitespace-nowrap text-[12px] font-bold text-white">
+                          {[...Array(6)].map((_, i) => <p key={i} className="leading-[18px]">&nbsp;</p>)}
+                          <p className="leading-[18px]">0</p>
+                        </div>
+                        {/* Grid lines */}
+                        {[9, 64, 119, 174, 229, 284, 339].map((top) => (
+                          <span key={top} className="absolute left-[56px] h-px w-[744px] bg-white/[0.05]" style={{ top }} />
+                        ))}
+                        {/* Chart */}
+                        <svg className="absolute" style={{ left: 56, top: 9, width: 744, height: 330 }} viewBox="0 0 744 330" preserveAspectRatio="none">
+                          <defs>
+                            <linearGradient id="sp-af-area" x1="0" y1="0" x2="0" y2="1">
+                              <stop stopColor="#7974FF" />
+                              <stop offset="1" stopColor="#7974FF" stopOpacity="0" />
+                            </linearGradient>
+                          </defs>
+                          <path d={chartPoints.area} fill="url(#sp-af-area)" opacity="0.3" />
+                          <path d={chartPoints.line} fill="none" stroke="#7974FF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                        </svg>
+                        {loading && (
+                          <p className="pointer-events-none absolute text-[12px] leading-[18px] text-[#6d7680]" style={{ left: 64, top: 17 }}>
+                            Reading your referees…
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
+                  </div>
+                </div>
+
+                {/* How the commission works */}
+                <div className="flex w-full shrink-0 flex-col items-start gap-[16px]">
+                  <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">How the commission works</p>
+                  <div className="relative flex w-full shrink-0 flex-col items-start gap-[20px] overflow-clip rounded-[12px] p-[24px]">
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                    <p className="relative text-[14px] leading-[22px] text-[#9aa3a8]">
+                      Share your referral link with borrowers. When someone signs up through your link and repays a loan, you automatically earn <span className="text-white font-semibold">5%</span> of the payback fee. Once your claimable balance reaches <span className="text-white font-semibold">$0.50</span>, claim it in SOL, ETH, LTC, or BTC.
+                    </p>
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
+                  </div>
+                </div>
+
+                {/* Referees Table */}
+                <div className="flex w-full shrink-0 flex-col items-start gap-[16px]">
+                  <div className="flex w-full shrink-0 items-center justify-between">
+                    <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">Referees</p>
+                  </div>
+                  <div className="flex w-full shrink-0 flex-col items-center gap-[12px] xl:w-[848px]">
+                    <div className="w-full max-w-full overflow-x-auto overflow-y-hidden xl:overflow-visible">
+                      <div className="relative w-[848px] shrink-0 rounded-[12px] xl:w-full" style={{ minHeight: 164 }}>
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                        {/* Table header */}
+                        <div className="absolute left-[32px] top-[12px] h-[20px] w-[816px] whitespace-nowrap text-[14px] font-semibold tracking-[0.28px] text-[#9aa3a8]">
+                          <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: -4 }}>User</p>
+                          <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: 330 }}>Joined</p>
+                          <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: 600 }}>Earned (5%)</p>
+                        </div>
+                        {/* Rows */}
+                        <div className="absolute left-px top-[44px] flex w-[846px] flex-col items-start">
+                          {!loading && data?.referrals && data.referrals.length > 0 ? (
+                            data.referrals.map((ref) => (
+                              <div key={ref.userId} className="flex w-full items-center border-t border-white/[0.04] px-[32px] py-[14px] hover:bg-white/[0.02] transition-colors">
+                                <div className="flex items-center gap-3 min-w-0" style={{ width: 334 }}>
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={ref.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'}
+                                    alt={ref.username}
+                                    className="w-7 h-7 rounded-full object-cover bg-neutral-800 shrink-0"
+                                    onError={(e) => { (e.target as HTMLImageElement).src = 'https://cdn.discordapp.com/embed/avatars/0.png'; }}
+                                  />
+                                  <span className="text-sm font-semibold text-white truncate">{ref.username}</span>
+                                </div>
+                                <p className="text-xs text-[#9aa3a8]" style={{ width: 270 }}>
+                                  {new Date(ref.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                </p>
+                                <p className="text-sm font-bold text-[#acff46]">+${ref.earnedUsd.toFixed(2)}</p>
+                              </div>
+                            ))
+                          ) : null}
+                        </div>
+                        {/* Empty / loading state */}
+                        {(loading || !data?.referrals || data.referrals.length === 0) && (
+                          <div className="absolute left-0 right-0 top-[44px] flex h-[120px] items-center justify-center px-[32px] text-center">
+                            <p className="text-[13px] leading-[20px] text-[#9aa3a8]">
+                              {loading ? 'Scanning for referees…' : 'No referees yet — share your link to start earning.'}
+                            </p>
+                          </div>
+                        )}
+                        <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 2px 0px 0px #424242', mixBlendMode: 'color-dodge' }} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
               </div>
             </div>
           </div>
         </div>
+
       </div>
     </div>
   );

@@ -179,14 +179,14 @@ export default function ReferralPage() {
                     }}
                   />
                   <div className="relative flex shrink-0 flex-col items-center gap-[2px] text-center">
-                    <p className="whitespace-nowrap text-[44px] leading-[52px] tracking-[0.88px] text-[#acff46] font-bold italic">5%</p>
+                    <p className="whitespace-nowrap text-[44px] leading-[52px] tracking-[0.88px] text-[#acff46] font-bold italic">10%</p>
                     <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-[#aac0e1]">Payback fee share</p>
                   </div>
                   {/* Divider */}
                   <span className="relative h-px w-full shrink-0 bg-white/[0.08]" />
                   <div className="relative flex w-full shrink-0 flex-col items-start gap-[12px]">
                     <p className="w-full text-center text-[14px] font-semibold leading-[20px] text-white">
-                      <span className="text-[#9aa3a8]">Earn 5% of payback fees when your referees repay a loan.</span>
+                      <span className="text-[#9aa3a8]">Earn 10% of payback fees when your referees repay a loan.</span>
                     </p>
                   </div>
                 </div>
@@ -216,7 +216,7 @@ export default function ReferralPage() {
                 <form onSubmit={handleClaim} className="w-full soteria-card p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-white">Claim Payout</h3>
-                    <span className="text-[11px] text-neutral-500">Min $0.50</span>
+                    <span className="text-[11px] text-neutral-500">Min $1.00</span>
                   </div>
 
                   <div className="grid grid-cols-4 gap-2">
@@ -259,7 +259,7 @@ export default function ReferralPage() {
 
                   <button
                     type="submit"
-                    disabled={claiming || available < 0.5 || !payoutAddress.trim()}
+                    disabled={claiming || available < 1 || !payoutAddress.trim()}
                     className="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {claiming && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -318,7 +318,7 @@ export default function ReferralPage() {
                       </div>
                       <button
                         type="button"
-                        disabled={available < 0.5}
+                        disabled={available < 1}
                         onClick={() => document.querySelector<HTMLInputElement>('input[placeholder*="address"]')?.focus()}
                         className="relative flex h-[44px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[16px] py-[10px] disabled:opacity-40 cursor-pointer"
                       >
@@ -395,7 +395,7 @@ export default function ReferralPage() {
                   <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">How it works</p>
                   <div className="relative flex w-full shrink-0 flex-col items-start overflow-clip rounded-[12px] soteria-card p-[24px]">
                     <p className="relative text-[14px] leading-[22px] text-[#9aa3a8]">
-                      Earn <span className="text-white font-semibold">5%</span> of payback fees when your referees repay. Claim at <span className="text-white font-semibold">$0.50+</span> in SOL, ETH, LTC, or BTC.
+                      Earn <span className="text-white font-semibold">10%</span> of payback fees when your referees repay. Claim at <span className="text-white font-semibold">$1.00+</span> in SOL, ETH, LTC, or BTC.
                     </p>
                   </div>
                 </div>
@@ -412,7 +412,7 @@ export default function ReferralPage() {
                         <div className="absolute left-[32px] top-[12px] h-[20px] w-[816px] whitespace-nowrap text-[14px] font-semibold tracking-[0.28px] text-[#9aa3a8]">
                           <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: -4 }}>User</p>
                           <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: 330 }}>Joined</p>
-                          <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: 600 }}>Earned (5%)</p>
+                          <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: 600 }}>Earned (10%)</p>
                         </div>
                         {/* Rows */}
                         <div className="absolute left-px top-[44px] flex w-[846px] flex-col items-start">

@@ -165,8 +165,8 @@ export async function POST(req: Request) {
     });
 
     const available = Math.max(0, earned - claimed);
-    if (available < 0.5) {
-      return NextResponse.json({ error: 'Minimum payout is $0.50' }, { status: 400 });
+    if (available < 1) {
+      return NextResponse.json({ error: 'Minimum payout is $1.00' }, { status: 400 });
     }
 
     // Record claim

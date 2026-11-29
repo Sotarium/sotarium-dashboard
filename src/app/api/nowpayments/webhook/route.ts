@@ -183,7 +183,7 @@ export async function POST(req: Request) {
 
         if (!existingReward) {
           const feeAmount = getInterest(principal);
-          const rewardUsd = Math.round(feeAmount * 0.05 * 10000) / 10000;
+          const rewardUsd = Math.round(feeAmount * 0.10 * 10000) / 10000;
           if (rewardUsd > 0) {
             let fromUserName = 'Borrower';
             try {

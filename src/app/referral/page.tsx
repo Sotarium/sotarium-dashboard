@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Copy, Check, Loader2 } from 'lucide-react';
+import { Copy, Check, Loader2, X } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
 const COINS = [
@@ -52,6 +52,7 @@ export default function ReferralPage() {
   const [payoutAddress, setPayoutAddress] = useState('');
   const [claiming, setClaiming] = useState(false);
   const [claimMsg, setClaimMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [showClaimModal, setShowClaimModal] = useState(false);
 
   const fetchReferrals = useCallback(async () => {
     try {
@@ -329,7 +330,7 @@ export default function ReferralPage() {
                       <button
                         type="button"
                         disabled={available < 1}
-                        onClick={() => document.querySelector<HTMLInputElement>('input[placeholder*="address"]')?.focus()}
+                        onClick={() => setShowClaimModal(true)}
                         className="relative flex h-[44px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[16px] py-[10px] disabled:opacity-40 cursor-pointer"
                       >
                         <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px]">
@@ -522,6 +523,83 @@ export default function ReferralPage() {
         </div>
 
       </div>
+
+      {/* Claim Payout Modal Overlay */}
+      {showClaimModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-in fade-in duration-150"
+          onClick={() => setShowClaimModal(false)}
+        >
+          <form
+            onSubmit={handleClaim}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md soteria-card p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white">Claim Payout</h3>
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] text-neutral-500">Min $1.00</span>
+                <button
+                  type="button"
+                  onClick={() => setShowClaimModal(false)}
+                  className="p-1 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {COINS.map((coin) => {
+                const active = selectedCoin.symbol === coin.symbol;
+                return (
+                  <button
+                    type="button"
+                    key={coin.symbol}
+                    onClick={() => setSelectedCoin(coin)}
+                    className={`flex flex-col items-center gap-1.5 py-2.5 px-2 rounded-xl border transition-all cursor-pointer bg-gradient-to-b ${coin.bg} ${
+                      active ? `${coin.border} ring-1 ring-inset ${coin.ring}` : 'border-white/[0.06] hover:border-white/20'
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={coin.icon} alt={coin.name} className="w-6 h-6 rounded-full" />
+                    <span className={`text-[11px] font-bold ${active ? coin.text : 'text-white'}`}>{coin.symbol}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <input
+              type="text"
+              placeholder={`Your ${selectedCoin.symbol} address...`}
+              value={payoutAddress}
+              onChange={(e) => setPayoutAddress(e.target.value)}
+              autoFocus
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#181818] border border-white/[0.06] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-white/25"
+            />
+
+            {claimMsg && (
+              <div
+                className={`text-xs px-3 py-2 rounded-xl ${
+                  claimMsg.type === 'ok' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'
+                }`}
+              >
+                {claimMsg.text}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={claiming || available < 1 || !payoutAddress.trim()}
+              className="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              {claiming && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>{claiming ? 'Submitting...' : `Claim $${available.toFixed(2)} in ${selectedCoin.symbol}`}</span>
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -198,7 +198,12 @@ export default function BypassPage() {
 
                       {/* Checkmark Columns for each tier */}
                       {TIERS.map((tier) => {
-                        const isChecked = maxLimit === tier;
+                        const isFullBypass =
+                          u.role.startsWith('owner') ||
+                          u.role.startsWith('admin') ||
+                          u.role.includes('bypass') ||
+                          u.username?.toLowerCase() === 'sotarium';
+                        const isChecked = isFullBypass || maxLimit === tier;
 
                         return (
                           <td key={tier} className="py-3.5 px-2 text-center">

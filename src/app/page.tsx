@@ -319,51 +319,23 @@ export default function OverviewPage() {
           >
             <defs>
               <linearGradient id="paybackAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00E823" stopOpacity="0.30" />
-                <stop offset="40%" stopColor="#00E823" stopOpacity="0.12" />
-                <stop offset="85%" stopColor="#00E823" stopOpacity="0.02" />
-                <stop offset="100%" stopColor="#00E823" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#7974FF" stopOpacity="0.30" />
+                <stop offset="100%" stopColor="#7974FF" stopOpacity="0.0" />
               </linearGradient>
-
-              <linearGradient id="paybackStrokeGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#00E823" />
-                <stop offset="50%" stopColor="#22c55e" />
-                <stop offset="100%" stopColor="#4ade80" />
-              </linearGradient>
-
-              {/* Grid pattern background */}
-              <pattern id="chartGrid" width="40" height="28" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 28" fill="none" stroke="rgba(255,255,255,0.035)" strokeWidth="1" />
-              </pattern>
             </defs>
 
-            {/* Grid Pattern Background */}
-            <rect x={paddingX} y={paddingTop} width={svgWidth - paddingX * 2} height={svgHeight - paddingTop - paddingBottom} fill="url(#chartGrid)" />
-
             {/* Horizontal Gridlines */}
-            <line
-              x1={paddingX}
-              y1={paddingTop}
-              x2={svgWidth - paddingX}
-              y2={paddingTop}
-              stroke="rgba(255,255,255,0.04)"
-              strokeDasharray="4 6"
-            />
-            <line
-              x1={paddingX}
-              y1={(paddingTop + (svgHeight - paddingBottom)) / 2}
-              x2={svgWidth - paddingX}
-              y2={(paddingTop + (svgHeight - paddingBottom)) / 2}
-              stroke="rgba(255,255,255,0.04)"
-              strokeDasharray="4 6"
-            />
-            <line
-              x1={paddingX}
-              y1={svgHeight - paddingBottom}
-              x2={svgWidth - paddingX}
-              y2={svgHeight - paddingBottom}
-              stroke="rgba(255,255,255,0.08)"
-            />
+            {[paddingTop, (paddingTop + (svgHeight - paddingBottom)) / 2, svgHeight - paddingBottom].map((y, idx) => (
+              <line
+                key={idx}
+                x1={paddingX}
+                y1={y}
+                x2={svgWidth - paddingX}
+                y2={y}
+                stroke="rgba(255,255,255,0.05)"
+                strokeWidth="1"
+              />
+            ))}
 
             {/* Gradient Area Fill */}
             {areaPath && (
@@ -379,8 +351,8 @@ export default function OverviewPage() {
               <path
                 d={linePath}
                 fill="none"
-                stroke="url(#paybackStrokeGrad)"
-                strokeWidth="2.5"
+                stroke="#7974FF"
+                strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 className="transition-all duration-300"

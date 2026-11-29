@@ -135,17 +135,30 @@ export async function POST(req: Request) {
           if (codeRow?.sender_id) referrerId = codeRow.sender_id;
         }
         if (referrerId && referrerId !== verifiedId) {
-          await supabase.from('support_messages').insert({
-            ticket_id: SYSTEM_TICKET_ID,
-            sender_id: referrerId,
-            sender_name: verifiedId,
-            sender_role: 'referral_link',
-            message: JSON.stringify({
-              referredUserId: verifiedId,
-              referredUsername: verifiedUsername || 'Discord Member',
-              referredAvatar: verifiedAvatar || 'https://cdn.discordapp.com/embed/avatars/0.png',
-            }),
-          });
+          let isSameHwidAlt = false;
+          if (cleanHwid) {
+            const { data: refUser } = await supabase
+              .from('users')
+              .select('role')
+              .eq('id', referrerId)
+              .maybeSingle();
+            if (refUser?.role && refUser.role.includes(`[HWID:${cleanHwid}]`)) {
+              isSameHwidAlt = true;
+            }
+          }
+          if (!isSameHwidAlt) {
+            await supabase.from('support_messages').insert({
+              ticket_id: SYSTEM_TICKET_ID,
+              sender_id: referrerId,
+              sender_name: verifiedId,
+              sender_role: 'referral_link',
+              message: JSON.stringify({
+                referredUserId: verifiedId,
+                referredUsername: verifiedUsername || 'Discord Member',
+                referredAvatar: verifiedAvatar || 'https://cdn.discordapp.com/embed/avatars/0.png',
+              }),
+            });
+          }
         }
       }
     }

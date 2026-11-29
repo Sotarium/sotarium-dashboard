@@ -148,6 +148,21 @@ export async function POST(req: Request) {
 
     const userId = session.userId;
 
+    // Block payout if player has an active/overdue loan
+    const { data: activeLoans } = await supabase
+      .from('loan_requests')
+      .select('id')
+      .eq('user_id', userId)
+      .in('status', ['approved', 'active'])
+      .limit(1);
+
+    if (activeLoans && activeLoans.length > 0) {
+      return NextResponse.json(
+        { error: 'You must repay your active loan before claiming affiliate earnings.' },
+        { status: 400 }
+      );
+    }
+
     // Recompute available balance server-side
     const { data: rewardRows } = await supabase
       .from('support_messages')

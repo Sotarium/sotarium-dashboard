@@ -4,6 +4,7 @@ import { getLiveDiscordAvatar } from '@/lib/discord-avatar';
 import { verifyUserSecurity } from '@/lib/anti-alt';
 import { checkIpReputation } from '@/lib/vpn-detector';
 import { getAuthenticatedSession } from '@/lib/session';
+import { getInterest } from '@/lib/interest';
 
 export async function GET(req: Request) {
   try {

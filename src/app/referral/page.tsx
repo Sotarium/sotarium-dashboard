@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Copy, Check, Loader2, ArrowUpRight } from 'lucide-react';
+import { Copy, Check, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 
 const COINS = [
@@ -169,13 +169,13 @@ export default function ReferralPage() {
               <div className="flex w-full shrink-0 flex-col items-start gap-[16px] xl:w-[320px]">
 
                 {/* Rate Card */}
-                <div className="relative flex w-full flex-col items-center gap-[24px] overflow-clip rounded-[12px] p-[24px]">
+                <div className="relative flex w-full flex-col items-center gap-[24px] overflow-clip rounded-[12px] soteria-card p-[24px]">
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute inset-0 rounded-[12px]"
                     style={{
                       backgroundImage:
-                        "url(\"data:image/svg+xml;utf8,<svg viewBox='0 0 320 308' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%25' width='100%25' fill='url(%23grad)' opacity='0.20000000298023224'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(-1.0051e-13 21.201 -30.669 -2.1693e-13 160 1.1284e-12)'><stop stop-color='rgba(170,192,225,1)' offset='0'/><stop stop-color='rgba(135,152,180,0.75)' offset='0.25'/><stop stop-color='rgba(99,112,136,0.5)' offset='0.5'/><stop stop-color='rgba(64,71,91,0.25)' offset='0.75'/><stop stop-color='rgba(28,31,46,0)' offset='1'/></radialGradient></defs></svg>\"), linear-gradient(90deg, rgb(14, 19, 31) 0%, rgb(14, 19, 31) 100%)",
+                        "radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 70%)",
                     }}
                   />
                   <div className="relative flex shrink-0 flex-col items-center gap-[2px] text-center">
@@ -189,21 +189,16 @@ export default function ReferralPage() {
                       <span className="text-[#9aa3a8]">Earn 5% of payback fees when your referees repay a loan.</span>
                     </p>
                   </div>
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
-                    style={{ borderRadius: 12, boxShadow: 'inset 0px 5px 0px 0px rgba(114, 144, 231, 0.04)' }}
-                  />
                 </div>
 
                 {/* Referral Code Card */}
-                <div className="relative flex w-full flex-col items-start gap-[16px] overflow-clip rounded-[12px] bg-[#0e131f] p-[24px]">
+                <div className="relative flex w-full flex-col items-start gap-[16px] overflow-clip rounded-[12px] soteria-card p-[24px]">
                   <p className="whitespace-nowrap text-[16px] font-bold leading-[24px] text-white">Your Referral link</p>
                   <div className="flex w-full shrink-0 flex-col items-start gap-[16px]">
                     {loading ? (
                       <p className="text-[13px] leading-[20px] text-[#9aa3a8]">Reading your referral state…</p>
                     ) : (
-                      <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#131a29] border border-white/[0.06] px-3 py-2">
+                      <div className="flex w-full items-center justify-between gap-2 rounded-[10px] bg-[#181818] border border-white/[0.06] px-3 py-2">
                         <span className="text-xs text-[#9aa3a8] truncate select-all">{referralLink}</span>
                         <button
                           type="button"
@@ -267,7 +262,7 @@ export default function ReferralPage() {
                     disabled={claiming || available < 0.5 || !payoutAddress.trim()}
                     className="w-full py-2.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-neutral-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    {claiming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
+                    {claiming && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     <span>{claiming ? 'Submitting...' : `Claim $${available.toFixed(2)} in ${selectedCoin.symbol}`}</span>
                   </button>
                 </form>
@@ -284,42 +279,36 @@ export default function ReferralPage() {
                   <div className="flex w-full shrink-0 flex-wrap content-start items-start gap-[16px]">
 
                     {/* Referrals */}
-                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] px-[20px] py-[16px]">
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] soteria-card px-[20px] py-[16px]">
                       <p className="relative w-full text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Referrals</p>
                       <p className="relative whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
                         {loading ? '…' : totalReferrals}
                       </p>
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
                     </div>
 
                     {/* Referee Volume */}
-                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] px-[20px] py-[16px]">
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] soteria-card px-[20px] py-[16px]">
                       <p className="relative w-full text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Referee volume</p>
-                      <p className="whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
+                      <p className="relative whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
                         {loading ? '…' : `$${refereeVolume.toFixed(2)}`}
                       </p>
                       <p className="relative w-full text-[11px] leading-[16px] text-[#6d7680]">Total repaid principal by your referees</p>
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
                     </div>
 
                     {/* Total Earnings */}
-                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] px-[20px] py-[16px]">
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] flex-col items-start gap-[6px] overflow-clip rounded-[12px] soteria-card px-[20px] py-[16px]">
                       <p className="relative w-full text-[14px] font-medium leading-[20px] text-[#9aa3a8]">Total Earnings</p>
-                      <p className="whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
+                      <p className="relative whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
                         {loading ? '…' : `$${totalEarned.toFixed(2)}`}
                       </p>
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
                     </div>
 
                     {/* Claimable */}
-                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] items-center justify-between gap-[12px] overflow-clip rounded-[12px] border border-solid border-[rgba(172,255,70,0)] px-[20px] py-[16px]">
+                    <div className="relative flex min-w-full flex-[1_0_0] xl:min-w-[300px] items-center justify-between gap-[12px] overflow-clip rounded-[12px] soteria-card px-[20px] py-[16px]">
                       <span
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 rounded-[12px]"
-                        style={{ backgroundImage: 'linear-gradient(90deg, rgba(172, 255, 70, 0.16) 0%, rgba(172, 255, 70, 0) 100%), linear-gradient(90deg, rgb(14, 19, 31) 0%, rgb(14, 19, 31) 100%)' }}
+                        style={{ backgroundImage: 'linear-gradient(90deg, rgba(172, 255, 70, 0.14) 0%, rgba(172, 255, 70, 0) 100%)' }}
                       />
                       <div className="relative flex min-w-0 shrink flex-col items-start gap-[6px]">
                         <p className="whitespace-nowrap text-[14px] font-medium leading-[20px] text-[#acff46]">Claimable</p>
@@ -349,29 +338,25 @@ export default function ReferralPage() {
                 <div className="flex w-full shrink-0 flex-col items-start gap-[16px]">
                   <div className="flex w-full shrink-0 items-center justify-between">
                     <p className="whitespace-nowrap text-[20px] font-bold italic leading-[30px] text-white">Statistics</p>
-                    <div className="relative flex shrink-0 items-center gap-[2px] rounded-[8px] p-[2px]">
-                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[8px] bg-[#0e131f]" />
+                    <div className="relative flex shrink-0 items-center gap-[2px] rounded-[8px] soteria-card p-[2px]">
                       <button
                         type="button"
                         onClick={() => setStatTab('volume')}
-                        className={`relative flex h-[32px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[12px] py-[8px] cursor-pointer ${statTab === 'volume' ? '' : ''}`}
+                        className={`relative flex h-[32px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[12px] py-[8px] cursor-pointer ${statTab === 'volume' ? 'bg-[#222226]' : ''}`}
                       >
-                        {statTab === 'volume' && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px] bg-[#131a29]" />}
                         <span className={`relative whitespace-nowrap text-[14px] font-semibold leading-[20px] ${statTab === 'volume' ? 'text-white' : 'text-[#9aa3a8]'}`}>Volume</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setStatTab('referees')}
-                        className={`relative flex h-[32px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[12px] py-[8px] cursor-pointer`}
+                        className={`relative flex h-[32px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[12px] py-[8px] cursor-pointer ${statTab === 'referees' ? 'bg-[#222226]' : ''}`}
                       >
-                        {statTab === 'referees' && <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px] bg-[#131a29]" />}
                         <span className={`relative whitespace-nowrap text-[14px] font-semibold leading-[20px] ${statTab === 'referees' ? 'text-white' : 'text-[#9aa3a8]'}`}>Referees</span>
                       </button>
                     </div>
                   </div>
 
-                  <div className="relative flex w-full shrink-0 flex-col items-start justify-center overflow-clip rounded-[12px] p-[24px]">
-                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                  <div className="relative flex w-full shrink-0 flex-col items-start justify-center overflow-clip rounded-[12px] soteria-card p-[24px]">
                     <div className="relative h-[348px] w-full shrink-0 overflow-x-auto overflow-y-clip xl:overflow-clip">
                       <div className="relative h-full w-[800px] xl:w-full">
                         {/* Y-axis labels */}
@@ -407,13 +392,11 @@ export default function ReferralPage() {
 
                 {/* How the commission works */}
                 <div className="flex w-full shrink-0 flex-col items-start gap-[16px]">
-                  <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">How the commission works</p>
-                  <div className="relative flex w-full shrink-0 flex-col items-start gap-[20px] overflow-clip rounded-[12px] p-[24px]">
-                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                  <p className="whitespace-nowrap text-[20px] leading-[30px] text-white font-bold italic">How it works</p>
+                  <div className="relative flex w-full shrink-0 flex-col items-start overflow-clip rounded-[12px] soteria-card p-[24px]">
                     <p className="relative text-[14px] leading-[22px] text-[#9aa3a8]">
-                      Share your referral link with borrowers. When someone signs up through your link and repays a loan, you automatically earn <span className="text-white font-semibold">5%</span> of the payback fee. Once your claimable balance reaches <span className="text-white font-semibold">$0.50</span>, claim it in SOL, ETH, LTC, or BTC.
+                      Earn <span className="text-white font-semibold">5%</span> of payback fees when your referees repay. Claim at <span className="text-white font-semibold">$0.50+</span> in SOL, ETH, LTC, or BTC.
                     </p>
-                    <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
                   </div>
                 </div>
 
@@ -424,8 +407,7 @@ export default function ReferralPage() {
                   </div>
                   <div className="flex w-full flex-col items-center gap-[12px]">
                     <div className="w-full max-w-full overflow-x-auto overflow-y-hidden xl:overflow-visible">
-                      <div className="relative w-[848px] shrink-0 rounded-[12px] xl:w-full" style={{ minHeight: 164 }}>
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[12px] bg-[#0e131f]" />
+                      <div className="relative w-[848px] shrink-0 rounded-[12px] soteria-card xl:w-full" style={{ minHeight: 164 }}>
                         {/* Table header */}
                         <div className="absolute left-[32px] top-[12px] h-[20px] w-[816px] whitespace-nowrap text-[14px] font-semibold tracking-[0.28px] text-[#9aa3a8]">
                           <p className="absolute top-[10px] -translate-y-1/2 leading-[20px]" style={{ left: -4 }}>User</p>

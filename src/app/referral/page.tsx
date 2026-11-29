@@ -380,19 +380,6 @@ export default function ReferralPage() {
                           {loading ? '…' : `$${available.toFixed(2)}`}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        disabled={available < 1}
-                        onClick={() => setShowClaimModal(true)}
-                        className="relative flex h-[44px] shrink-0 items-center justify-center overflow-clip rounded-[7px] px-[16px] py-[10px] disabled:opacity-40 cursor-pointer"
-                      >
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[7px]">
-                          <span className="absolute inset-0 rounded-[7px] bg-[#acff46]" />
-                          <span className="absolute inset-0 rounded-[7px]" style={{ mixBlendMode: 'plus-lighter', backgroundImage: 'linear-gradient(to left, rgba(255,255,255,0), rgba(255,255,255,0.15) 50%, rgba(255,255,255,0))' }} />
-                        </span>
-                        <span className="relative whitespace-nowrap text-center text-[14px] font-bold leading-[20px] text-[#1c1f2e]">Claim</span>
-                        <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 7, boxShadow: 'inset 0px 2px 0px 0px rgba(255,255,255,0.3)' }} />
-                      </button>
                       <span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ borderRadius: 12, boxShadow: 'inset 0px 4px 0px 0px rgba(114, 144, 231, 0.04)' }} />
                     </div>
                   </div>

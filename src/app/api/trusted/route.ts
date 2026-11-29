@@ -78,12 +78,15 @@ export async function GET() {
             userId: u.id,
             userName: u.username || 'Member',
             highestRepaidTier: bypassTier,
-            totalRepaidAmount: 0,
+            totalRepaidAmount: bypassTier,
             completedLoansCount: 0,
             hasActiveLoan: false,
           };
         } else if (bypassTier > userLoansMap[u.id].highestRepaidTier) {
           userLoansMap[u.id].highestRepaidTier = bypassTier;
+          if (userLoansMap[u.id].totalRepaidAmount < bypassTier) {
+            userLoansMap[u.id].totalRepaidAmount = bypassTier;
+          }
         }
       }
     });

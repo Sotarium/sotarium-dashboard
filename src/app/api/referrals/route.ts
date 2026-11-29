@@ -117,7 +117,7 @@ export async function GET() {
 
     return NextResponse.json({
       referralCode,
-      referralLink: `https://sotarium.vercel.app/login?ref=${referralCode}`,
+      referralLink: `https://sotarium.vercel.app/login?${referralCode}`,
       totalEarnedUsd: Number(totalEarnedUsd.toFixed(2)),
       availableBalanceUsd: Number(availableBalanceUsd.toFixed(2)),
       totalReferrals: referrals.length,
@@ -335,7 +335,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({
       success: true,
       referralCode: clean,
-      referralLink: `https://sotarium.vercel.app/login?ref=${clean}`,
+      referralLink: `https://sotarium.vercel.app/login?${clean}`,
     });
   } catch (err) {
     console.error('Failed to set custom referral code:', err);

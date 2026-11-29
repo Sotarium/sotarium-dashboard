@@ -79,7 +79,7 @@ export default function ReferralPage() {
 
   const referralLink =
     data?.referralLink ||
-    (user?.id ? `https://sotarium.vercel.app/login?ref=${user.id}` : 'https://sotarium.vercel.app');
+    (user?.id ? `https://sotarium.vercel.app/login?${user.id}` : 'https://sotarium.vercel.app');
 
   const copyLink = () => {
     navigator.clipboard.writeText(referralLink);

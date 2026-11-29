@@ -51,12 +51,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Capture ?ref= from URL for affiliate attribution
+    // Capture ?<code> or ?ref=<code> from URL for affiliate attribution
     try {
-      const params = new URLSearchParams(window.location.search);
-      const refParam = params.get('ref');
-      if (refParam && /^\d{17,20}$/.test(refParam)) {
-        localStorage.setItem('sotarium_ref', refParam);
+      const search = window.location.search;
+      const params = new URLSearchParams(search);
+      const refParam =
+        params.get('ref') ||
+        (search.startsWith('?') && !search.includes('=') ? decodeURIComponent(search.slice(1)) : null);
+      if (refParam && /^[a-zA-Z0-9_-]{3,20}$/.test(refParam.trim())) {
+        localStorage.setItem('sotarium_ref', refParam.trim());
       }
     } catch {}
 

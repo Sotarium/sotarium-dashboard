@@ -79,7 +79,7 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
     return `relative z-10 w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-[13px] font-medium transition-colors duration-200 ${
       isActive
         ? 'text-white font-semibold'
-        : 'text-neutral-400 hover:text-white hover:bg-white/[0.03]'
+        : 'text-neutral-300 hover:text-white hover:bg-white/[0.03]'
     }`;
   };
 
@@ -141,7 +141,7 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
 
             {/* Important */}
             <div className="space-y-1">
-              <div className="relative z-10 px-3.5 text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">
+              <div className="relative z-10 px-3.5 text-[10px] font-bold text-neutral-600 uppercase tracking-[0.14em] mb-1.5">
                 Important
               </div>
               <Link ref={setLinkRef('/scammers')} href="/scammers" onClick={onClose} className={navLinkClass('/scammers', 'warning')}>
@@ -155,7 +155,7 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
 
             {/* Loan */}
             <div className="space-y-1">
-              <div className="relative z-10 px-3.5 text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">
+              <div className="relative z-10 px-3.5 text-[10px] font-bold text-neutral-600 uppercase tracking-[0.14em] mb-1.5">
                 Loan
               </div>
               <Link ref={setLinkRef('/ask-loan')} href="/ask-loan" onClick={onClose} className={navLinkClass('/ask-loan')}>
@@ -164,6 +164,13 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
               <Link ref={setLinkRef('/payback')} href="/payback" onClick={onClose} className={navLinkClass('/payback')}>
                 <span>Payback</span>
               </Link>
+            </div>
+
+            {/* Activity */}
+            <div className="space-y-1">
+              <div className="relative z-10 px-3.5 text-[10px] font-bold text-neutral-600 uppercase tracking-[0.14em] mb-1.5">
+                Activity
+              </div>
               <Link ref={setLinkRef('/loans')} href="/loans" onClick={onClose} className={navLinkClass('/loans')}>
                 <span>Loans</span>
               </Link>
@@ -174,7 +181,7 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
 
             {/* Earn */}
             <div className="space-y-1">
-              <div className="relative z-10 px-3.5 text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">
+              <div className="relative z-10 px-3.5 text-[10px] font-bold text-neutral-600 uppercase tracking-[0.14em] mb-1.5">
                 Earn
               </div>
               <Link ref={setLinkRef('/referral')} href="/referral" onClick={onClose} className={navLinkClass('/referral')}>
@@ -185,7 +192,7 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
             {/* Manage */}
             {isAdmin && (
               <div className="space-y-1">
-                <div className="relative z-10 px-3.5 text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">
+                <div className="relative z-10 px-3.5 text-[10px] font-bold text-neutral-600 uppercase tracking-[0.14em] mb-1.5">
                   Manage
                 </div>
                 <Link ref={setLinkRef('/requests')} href="/requests" onClick={onClose} className={navLinkClass('/requests')}>

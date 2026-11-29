@@ -169,29 +169,87 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Minimum payout is $1.00' }, { status: 400 });
     }
 
-    // Record claim
+    const payoutUsd = Number(available.toFixed(2));
+    const cleanAddress = String(address).trim();
+
+    // Record claim FIRST to prevent concurrent double-spend
     await supabase.from('support_messages').insert({
       ticket_id: SYSTEM_TICKET_ID,
       sender_id: userId,
       sender_name: coinUpper,
       sender_role: 'referral_claim',
       message: JSON.stringify({
-        amountUsd: Number(available.toFixed(2)),
+        amountUsd: payoutUsd,
         coin: coinUpper,
-        address: String(address).trim(),
+        address: cleanAddress,
         createdAt: new Date().toISOString(),
       }),
     });
 
-    // Open a support ticket so owner sees the payout request
+    // Attempt automatic NOWPayments payout if credentials are configured
+    let autoPayoutId: string | null = null;
+    const npApiKey = process.env.NOWPAYMENTS_API_KEY;
+    const npEmail = process.env.NOWPAYMENTS_EMAIL;
+    const npPassword = process.env.NOWPAYMENTS_PASSWORD;
+
+    if (npApiKey && npEmail && npPassword) {
+      try {
+        const authRes = await fetch('https://api.nowpayments.io/v1/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: npEmail, password: npPassword }),
+        });
+        const authData = await authRes.json();
+
+        if (authRes.ok && authData.token) {
+          const estRes = await fetch(
+            `https://api.nowpayments.io/v1/estimate?amount=${payoutUsd}&currency_from=usd&currency_to=${coinUpper.toLowerCase()}`,
+            { headers: { 'x-api-key': npApiKey } }
+          );
+          const estData = await estRes.json();
+          const cryptoAmount = estData?.estimated_amount;
+
+          if (estRes.ok && cryptoAmount) {
+            const payoutRes = await fetch('https://api.nowpayments.io/v1/payout', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': npApiKey,
+                Authorization: `Bearer ${authData.token}`,
+              },
+              body: JSON.stringify({
+                withdrawals: [
+                  {
+                    address: cleanAddress,
+                    currency: coinUpper.toLowerCase(),
+                    amount: cryptoAmount,
+                    extra_id: null,
+                  },
+                ],
+              }),
+            });
+            const payoutData = await payoutRes.json();
+            if (payoutRes.ok && payoutData?.id) {
+              autoPayoutId = String(payoutData.id);
+            }
+          }
+        }
+      } catch (npErr) {
+        console.error('NOWPayments auto-payout failed, falling back to ticket:', npErr);
+      }
+    }
+
+    // Open a support ticket (as receipt if auto-paid, or for manual payout if not)
     const { data: ticket } = await supabase
       .from('support_tickets')
       .insert({
         user_id: userId,
         user_name: session.username,
         user_avatar: session.avatar,
-        subject: `Affiliate Payout ($${available.toFixed(2)} ${coinUpper})`,
-        status: 'open',
+        subject: autoPayoutId
+          ? `Affiliate Payout Sent ($${payoutUsd.toFixed(2)} ${coinUpper})`
+          : `Affiliate Payout ($${payoutUsd.toFixed(2)} ${coinUpper})`,
+        status: autoPayoutId ? 'closed' : 'open',
       })
       .select()
       .single();
@@ -203,11 +261,13 @@ export async function POST(req: Request) {
         sender_name: session.username,
         sender_role: 'user',
         sender_avatar: session.avatar,
-        message: `Affiliate payout request: $${available.toFixed(2)} in ${coinUpper} to ${String(address).trim()}`,
+        message: autoPayoutId
+          ? `Auto-paid $${payoutUsd.toFixed(2)} in ${coinUpper} to ${cleanAddress} (NOWPayments Payout ID: ${autoPayoutId})`
+          : `Affiliate payout request: $${payoutUsd.toFixed(2)} in ${coinUpper} to ${cleanAddress}`,
       });
     }
 
-    return NextResponse.json({ success: true, claimedUsd: Number(available.toFixed(2)) });
+    return NextResponse.json({ success: true, claimedUsd: payoutUsd, autoPaid: !!autoPayoutId });
   } catch (err) {
     console.error('Failed to claim referral payout:', err);
     return NextResponse.json({ error: 'Failed to submit payout request' }, { status: 500 });

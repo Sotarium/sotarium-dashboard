@@ -46,6 +46,7 @@ export default function ReferralPage() {
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
   const [statTab, setStatTab] = useState<'volume' | 'referees'>('volume');
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const [selectedCoin, setSelectedCoin] = useState(COINS[0]);
   const [payoutAddress, setPayoutAddress] = useState('');
@@ -114,31 +115,40 @@ export default function ReferralPage() {
   const refereeVolume = (data?.rewards || []).reduce((acc, r) => acc + (r.loanPrincipal || 0), 0);
 
   // Build 7-point SVG chart (computed in state/effect to avoid prerender new Date() error)
-  const [chartPoints, setChartPoints] = useState({
+  const [chartPoints, setChartPoints] = useState<{
+    line: string;
+    area: string;
+    points: { x: number; y: number; label: string; value: number }[];
+  }>({
     line: 'M 0 330 L 744 330',
     area: 'M 0 330 L 744 330 L 744 330 L 0 330 Z',
+    points: [],
   });
 
   useEffect(() => {
-    const pts = Array.from({ length: 7 }, (_, i) => {
+    const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (6 - i));
       const dayKey = d.toISOString().slice(0, 10);
-      if (statTab === 'volume') {
-        return (data?.rewards || [])
-          .filter((r) => r.createdAt?.slice(0, 10) === dayKey)
-          .reduce((acc, r) => acc + r.rewardUsd, 0);
-      }
-      return (data?.referrals || []).filter((r) => r.joinedAt?.slice(0, 10) === dayKey).length;
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const value =
+        statTab === 'volume'
+          ? (data?.rewards || [])
+              .filter((r) => r.createdAt?.slice(0, 10) === dayKey)
+              .reduce((acc, r) => acc + r.rewardUsd, 0)
+          : (data?.referrals || []).filter((r) => r.joinedAt?.slice(0, 10) === dayKey).length;
+      return { label, value };
     });
-    const maxVal = Math.max(...pts, 1);
-    const coords = pts.map((val, i) => ({
+    const maxVal = Math.max(...days.map((d) => d.value), 1);
+    const points = days.map((d, i) => ({
       x: (i / 6) * 744,
-      y: 330 - (val / maxVal) * 280,
+      y: 330 - (d.value / maxVal) * 280,
+      label: d.label,
+      value: d.value,
     }));
-    const line = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+    const line = points.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
     const area = `${line} L 744 330 L 0 330 Z`;
-    setChartPoints({ line, area });
+    setChartPoints({ line, area, points });
   }, [data, statTab]);
 
   return (
@@ -292,7 +302,7 @@ export default function ReferralPage() {
                       <p className="relative whitespace-nowrap text-[20px] font-bold leading-[30px] text-white">
                         {loading ? '…' : `$${refereeVolume.toFixed(2)}`}
                       </p>
-                      <p className="relative w-full text-[11px] leading-[16px] text-[#6d7680]">Total repaid principal by your referees</p>
+                      <p className="relative w-full text-[11px] leading-[16px] text-[#6d7680]">Total Repaid By Your Affiliates</p>
                     </div>
 
                     {/* Total Earnings */}
@@ -369,7 +379,13 @@ export default function ReferralPage() {
                           <span key={top} className="absolute left-[56px] h-px w-[744px] bg-white/[0.05]" style={{ top }} />
                         ))}
                         {/* Chart */}
-                        <svg className="absolute" style={{ left: 56, top: 9, width: 744, height: 330 }} viewBox="0 0 744 330" preserveAspectRatio="none">
+                        <svg
+                          className="absolute"
+                          style={{ left: 56, top: 9, width: 744, height: 330 }}
+                          viewBox="0 0 744 330"
+                          preserveAspectRatio="none"
+                          onMouseLeave={() => setHoveredIdx(null)}
+                        >
                           <defs>
                             <linearGradient id="sp-af-area" x1="0" y1="0" x2="0" y2="1">
                               <stop stopColor="#7974FF" />
@@ -378,7 +394,56 @@ export default function ReferralPage() {
                           </defs>
                           <path d={chartPoints.area} fill="url(#sp-af-area)" opacity="0.3" />
                           <path d={chartPoints.line} fill="none" stroke="#7974FF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                          {hoveredIdx !== null && chartPoints.points[hoveredIdx] && (
+                            <>
+                              <line
+                                x1={chartPoints.points[hoveredIdx].x}
+                                y1={0}
+                                x2={chartPoints.points[hoveredIdx].x}
+                                y2={330}
+                                stroke="rgba(255,255,255,0.18)"
+                                strokeWidth="1"
+                                strokeDasharray="4 4"
+                              />
+                              <circle
+                                cx={chartPoints.points[hoveredIdx].x}
+                                cy={chartPoints.points[hoveredIdx].y}
+                                r={6}
+                                fill="#acff46"
+                                stroke="#141416"
+                                strokeWidth="2"
+                              />
+                            </>
+                          )}
+                          {chartPoints.points.map((pt, i) => (
+                            <rect
+                              key={pt.label}
+                              x={Math.max(0, pt.x - 62)}
+                              y={0}
+                              width={124}
+                              height={330}
+                              fill="transparent"
+                              className="cursor-crosshair"
+                              onMouseEnter={() => setHoveredIdx(i)}
+                            />
+                          ))}
                         </svg>
+                        {hoveredIdx !== null && chartPoints.points[hoveredIdx] && (
+                          <div
+                            className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg bg-[#1e1e22] border border-white/[0.1] px-2.5 py-1.5 text-xs shadow-lg"
+                            style={{
+                              left: `${56 + (chartPoints.points[hoveredIdx].x / 744) * 744}px`,
+                              top: `${Math.max(8, chartPoints.points[hoveredIdx].y - 38)}px`,
+                            }}
+                          >
+                            <div className="text-[10px] text-[#9aa3a8]">{chartPoints.points[hoveredIdx].label}</div>
+                            <div className="font-bold text-white">
+                              {statTab === 'volume'
+                                ? `$${chartPoints.points[hoveredIdx].value.toFixed(2)}`
+                                : `${chartPoints.points[hoveredIdx].value} ${chartPoints.points[hoveredIdx].value === 1 ? 'referee' : 'referees'}`}
+                            </div>
+                          </div>
+                        )}
                         {loading && (
                           <p className="pointer-events-none absolute text-[12px] leading-[18px] text-[#6d7680]" style={{ left: 64, top: 17 }}>
                             Reading your referees…

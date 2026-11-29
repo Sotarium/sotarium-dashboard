@@ -170,6 +170,13 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
               <Link ref={setLinkRef('/paidback')} href="/paidback" onClick={onClose} className={navLinkClass('/paidback')}>
                 <span>Paid Back</span>
               </Link>
+            </div>
+
+            {/* Earn */}
+            <div className="space-y-1">
+              <div className="relative z-10 px-3.5 text-[11px] font-semibold text-neutral-500 uppercase tracking-wider mb-1.5">
+                Earn
+              </div>
               <Link ref={setLinkRef('/referral')} href="/referral" onClick={onClose} className={navLinkClass('/referral')}>
                 <span>Affiliates</span>
               </Link>

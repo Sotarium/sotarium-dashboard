@@ -206,6 +206,9 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
                     <Link ref={setLinkRef('/bypass')} href="/bypass" onClick={onClose} className={navLinkClass('/bypass')}>
                       <span>Bypass</span>
                     </Link>
+                    <Link ref={setLinkRef('/live')} href="/live" onClick={onClose} className={navLinkClass('/live')}>
+                      <span>Live</span>
+                    </Link>
                   </>
                 )}
               </div>

@@ -91,13 +91,7 @@ export default function AskLoanPage() {
       }
     }
     if (checkmarkedTier >= 1) {
-      let nextTier = 1;
-      for (let i = 0; i < TIERS.length; i++) {
-        if (checkmarkedTier >= TIERS[i]) {
-          nextTier = TIERS[Math.min(i + 1, TIERS.length - 1)];
-        }
-      }
-      return nextTier;
+      return checkmarkedTier;
     }
     return 1;
   })();

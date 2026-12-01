@@ -254,7 +254,9 @@ function DottedGlobe({
         const v = toVec(center[0], center[1]);
         const p = project(v.x, v.y, v.z, rot, R, cx, cy);
         const isFront = p.z > 0.08;
-        const markerAlpha = isFront ? 1 : 0.28;
+        // Keep captured repayment markers clearly visible through the full
+        // rotation. Back-side markers are dimmed, but never disappear.
+        const markerAlpha = isFront ? 1 : 0.72;
 
         const ringR = (7 + ((pulse + count) % 16)) * dpr;
         ctx.strokeStyle = `rgba(172, 255, 70, ${(0.32 * markerAlpha).toFixed(2)})`;
@@ -265,7 +267,7 @@ function DottedGlobe({
 
         ctx.fillStyle = `rgba(172, 255, 70, ${markerAlpha})`;
         ctx.beginPath();
-        ctx.arc(p.sx, p.sy, 3.5 * dpr, 0, Math.PI * 2);
+        ctx.arc(p.sx, p.sy, (isFront ? 4.5 : 4) * dpr, 0, Math.PI * 2);
         ctx.fill();
 
         if (isFront) {

@@ -38,10 +38,34 @@ export async function GET(req: Request) {
     );
     const avatarMap = Object.fromEntries(avatarEntries);
 
+    const repaymentMap: Record<string, { country: string | null; at: string | null }> = {};
+    if (session.isAdmin && userIds.length > 0) {
+      const { data: credits } = await supabase
+        .from('support_messages')
+        .select('message, created_at')
+        .eq('ticket_id', 'c4e47994-0742-42f1-9dc7-8a16daeae8c6')
+        .eq('sender_role', 'payment_credit')
+        .order('created_at', { ascending: false });
+
+      for (const credit of credits || []) {
+        try {
+          const parsed = JSON.parse(credit.message);
+          if (parsed.loanId && !repaymentMap[parsed.loanId]) {
+            repaymentMap[parsed.loanId] = {
+              country: parsed.repaymentCountry || null,
+              at: parsed.updatedAt || parsed.createdAt || credit.created_at,
+            };
+          }
+        } catch {}
+      }
+    }
+
     const enriched = (data || []).map((r) => ({
       ...r,
       notes: session.isAdmin ? r.notes : null,
       user_avatar: avatarMap[r.user_id] || 'https://cdn.discordapp.com/embed/avatars/0.png',
+      repayment_country: repaymentMap[r.id]?.country || null,
+      repayment_at: repaymentMap[r.id]?.at || null,
     }));
 
     return NextResponse.json(enriched);

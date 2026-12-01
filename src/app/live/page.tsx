@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/auth';
-import { ShieldAlert, ShoppingBag } from 'lucide-react';
+import { ShieldAlert, ShoppingBag, MapPin, Globe2, Radio } from 'lucide-react';
 import { getTotalDue, getInterest } from '@/lib/interest';
 
 interface LoanItem {
@@ -13,6 +13,8 @@ interface LoanItem {
   status: string;
   created_at: string;
   updated_at?: string;
+  repayment_country?: string | null;
+  repayment_at?: string | null;
 }
 
 // Simplified continent polygons [lon, lat][] for realistic dotted 3D globe landmasses
@@ -288,6 +290,7 @@ export default function LivePage() {
   const [loans, setLoans] = useState<LoanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastCheckedSec, setLastCheckedSec] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
 
   const fetchData = useCallback(async () => {
     try {
@@ -307,9 +310,11 @@ export default function LivePage() {
       fetchData();
       const iv = setInterval(fetchData, 15000);
       const secIv = setInterval(() => setLastCheckedSec((s) => s + 1), 1000);
+      const clockIv = setInterval(() => setNow(Date.now()), 1000);
       return () => {
         clearInterval(iv);
         clearInterval(secIv);
+        clearInterval(clockIv);
       };
     }
   }, [isOwner, fetchData]);
@@ -335,8 +340,15 @@ export default function LivePage() {
 
   const activeAmounts = repaidLoans.slice(0, 4).map((l) => `$${getTotalDue(Number(l.amount) || 0).toFixed(0)}`);
 
+  const locationCounts = repaidLoans.reduce<Record<string, number>>((counts, loan) => {
+    if (loan.repayment_country) counts[loan.repayment_country] = (counts[loan.repayment_country] || 0) + 1;
+    return counts;
+  }, {});
+  const locations = Object.entries(locationCounts).sort((a, b) => b[1] - a[1]);
+  const capturedLocations = repaidLoans.filter((loan) => loan.repayment_country).length;
+
   const timeAgo = (iso: string) => {
-    const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+    const mins = Math.floor((now - new Date(iso).getTime()) / 60000);
     if (mins < 1) return 'just now';
     if (mins < 60) return `${mins}m ago`;
     const hrs = Math.floor(mins / 60);
@@ -364,7 +376,7 @@ export default function LivePage() {
   })();
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] w-full bg-[#090a0d] text-white rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col xl:flex-row relative">
+    <div className="min-h-[calc(100vh-3.5rem)] w-full bg-[#090a0d] text-white rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col xl:flex-row relative shadow-[0_24px_90px_rgba(0,0,0,0.25)]">
       {/* Main Globe + Left HUD Area */}
       <div className="relative flex-1 min-h-[600px] xl:min-h-[680px] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
         {/* Background 3D Rotating Dotted Globe */}
@@ -377,7 +389,7 @@ export default function LivePage() {
           <div>
             <p className="text-lg font-extrabold tracking-tight text-white">Sotarium</p>
             <p className="text-xs text-neutral-400 mt-1">Revenue, Sotarium total</p>
-            <p className="text-5xl sm:text-6xl font-bold tracking-tight text-white mt-0.5 tabular-nums">
+            <p className="text-5xl sm:text-7xl font-bold tracking-[-0.06em] text-white mt-0.5 tabular-nums drop-shadow-[0_0_28px_rgba(255,255,255,0.12)]">
               ${totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
           </div>
@@ -431,9 +443,14 @@ export default function LivePage() {
       </div>
 
       {/* Right Column: Paybacks Feed */}
-      <div className="w-full xl:w-[370px] shrink-0 bg-[#0d0e12]/95 border-t xl:border-t-0 xl:border-l border-white/[0.07] p-4 flex flex-col gap-3 max-h-[680px]">
+      <div className="w-full xl:w-[390px] shrink-0 bg-[#0d0e12]/95 border-t xl:border-t-0 xl:border-l border-white/[0.07] p-4 flex flex-col gap-3 max-h-[680px]">
         <div className="flex items-center justify-between px-1 pt-1">
-          <h2 className="text-sm font-bold text-white">Paybacks</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-bold text-white">Paybacks</h2>
+            <span className="inline-flex items-center gap-1 text-[9px] uppercase tracking-[0.16em] text-[#acff46]">
+              <Radio className="w-3 h-3" /> live
+            </span>
+          </div>
           <span className="text-[11px] text-neutral-500">{repaidLoans.length}</span>
         </div>
 
@@ -469,6 +486,11 @@ export default function LivePage() {
                           {timeAgo(loan.updated_at || loan.created_at)}
                         </span>
                       </div>
+                      <div className="flex items-center gap-1.5 mt-1 text-[10px] text-neutral-500">
+                        <MapPin className="w-3 h-3 text-[#acff46]/80" />
+                        <span>{loan.repayment_country || 'Location not captured'}</span>
+                        {loan.repayment_at && <span className="text-neutral-600">at payback</span>}
+                      </div>
                     </div>
                   </div>
                   <span className="text-xs font-bold text-white shrink-0 ml-2 tabular-nums">
@@ -477,6 +499,28 @@ export default function LivePage() {
                 </div>
               );
             })
+          )}
+        </div>
+
+        <div className="rounded-xl bg-[#15161b] border border-white/[0.06] p-3.5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Globe2 className="w-3.5 h-3.5 text-neutral-300" />
+              <span className="text-xs font-semibold text-white">Live locations</span>
+            </div>
+            <span className="text-[10px] text-neutral-500">{capturedLocations}/{repaidLoans.length} captured</span>
+          </div>
+          {locations.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {locations.slice(0, 6).map(([country, count]) => (
+                <span key={country} className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] border border-white/[0.06] px-2 py-1 text-[10px] text-neutral-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#acff46]" />
+                  {country}<span className="text-neutral-500">{count}</span>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[10px] leading-relaxed text-neutral-500">New paybacks will show the player&apos;s country captured during checkout.</p>
           )}
         </div>
       </div>

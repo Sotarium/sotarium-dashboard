@@ -134,6 +134,30 @@ export async function POST(req: Request) {
     const tolerance = Math.max(0.05, totalDue * 0.05);
     const isFullyPaid = newPaid >= (totalDue - tolerance);
 
+    // The provider webhook has no player IP, so link the coarse country captured
+    // when the player requested the deposit address. No IP is stored.
+    let repaymentCountry: string | null = null;
+    if (userId) {
+      const { data: locationMessages } = await supabase
+        .from('support_messages')
+        .select('message')
+        .eq('ticket_id', SYSTEM_TICKET_ID)
+        .eq('sender_id', userId)
+        .eq('sender_role', 'system')
+        .order('created_at', { ascending: false })
+        .limit(20);
+
+      for (const entry of locationMessages || []) {
+        try {
+          const parsed = JSON.parse(entry.message);
+          if (parsed.loanId === targetLoan.id && parsed.ipCountry) {
+            repaymentCountry = parsed.ipCountry;
+            break;
+          }
+        } catch {}
+      }
+    }
+
     await supabase
       .from('loan_requests')
       .update({
@@ -147,7 +171,7 @@ export async function POST(req: Request) {
       await supabase
         .from('support_messages')
         .update({
-          message: JSON.stringify({ creditedUsd: receivedUsd, loanId: targetLoan.id, updatedAt: new Date().toISOString() }),
+          message: JSON.stringify({ creditedUsd: receivedUsd, loanId: targetLoan.id, repaymentCountry, updatedAt: new Date().toISOString() }),
         })
         .eq('id', existingCredit.id);
     } else {
@@ -156,7 +180,7 @@ export async function POST(req: Request) {
         sender_id: targetLoan.user_id,
         sender_name: String(payment_id),
         sender_role: 'payment_credit',
-        message: JSON.stringify({ creditedUsd: receivedUsd, loanId: targetLoan.id, createdAt: new Date().toISOString() }),
+        message: JSON.stringify({ creditedUsd: receivedUsd, loanId: targetLoan.id, repaymentCountry, createdAt: new Date().toISOString() }),
       });
     }
 

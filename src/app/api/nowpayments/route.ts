@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
 import { getAuthenticatedSession } from '@/lib/session';
+import { checkIpReputation } from '@/lib/vpn-detector';
 
 const NP_API = 'https://api.nowpayments.io/v1';
 const NP_KEY = process.env.NOWPAYMENTS_API_KEY || '';
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
     const { coin, loanId } = await req.json();
     const userId = session.userId;
     const userName = session.username;
+    const forwardedHeader = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
+    const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : '';
 
     if (!coin) {
       return NextResponse.json({ error: 'coin is required' }, { status: 400 });
@@ -104,6 +107,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: data?.message || 'NOWPayments API error' }, { status: res.status });
     }
 
+    // Keep only a coarse country snapshot; never persist the player's IP address.
+    const location = clientIp ? await checkIpReputation(clientIp) : null;
+
     await supabase.from('support_messages').insert({
       ticket_id: SYSTEM_TICKET_ID,
       sender_id: userId,
@@ -115,6 +121,7 @@ export async function POST(req: Request) {
         loanId: loanId || null,
         validUntil: data.valid_until || data.expiration_estimate_date,
         creditedUsd: 0,
+        ipCountry: location?.country || null,
       }),
     });
 

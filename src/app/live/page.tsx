@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/auth';
-import { ShieldAlert, ShoppingBag, MapPin } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, MapPin } from 'lucide-react';
 import { getTotalDue, getInterest } from '@/lib/interest';
 
 interface LoanItem {
@@ -10,6 +10,7 @@ interface LoanItem {
   user_id: string;
   user_name?: string;
   amount: number | string;
+  amount_paid?: number | string;
   status: string;
   created_at: string;
   updated_at?: string;
@@ -359,13 +360,16 @@ export default function LivePage() {
         </div>
       </div>
 
-      {/* Right Column: Paybacks Feed */}
-      <div className="w-full xl:w-[390px] shrink-0 bg-[#0d0e12]/95 border-t xl:border-t-0 xl:border-l border-white/[0.07] p-4 flex flex-col gap-3 max-h-[680px]">
-        <div className="flex items-center justify-between px-1 pt-1">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-bold text-white">Paybacks</h2>
+      {/* Right Column: Useful payback ledger */}
+      <div className="w-full xl:w-[410px] shrink-0 bg-[#0d0e12]/95 border-t xl:border-t-0 xl:border-l border-white/[0.07] p-4 flex flex-col gap-3 max-h-[680px]">
+        <div className="flex items-start justify-between px-1 pt-1">
+          <div>
+            <h2 className="text-sm font-bold text-white">Recent paybacks</h2>
+            <p className="text-[10px] text-neutral-500 mt-0.5">Settled loans and repayment context</p>
           </div>
-          <span className="text-[11px] text-neutral-500">{repaidLoans.length}</span>
+          <span className="rounded-full border border-[#acff46]/20 bg-[#acff46]/10 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#acff46]">
+            {repaidLoans.length} settled
+          </span>
         </div>
 
         <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
@@ -374,42 +378,37 @@ export default function LivePage() {
           ) : repaidLoans.length === 0 ? (
             <p className="text-xs text-neutral-500 py-8 text-center">No paybacks yet.</p>
           ) : (
-            repaidLoans.slice(0, 25).map((loan, i) => {
-              const paid = getTotalDue(Number(loan.amount) || 0);
-              const isHighlighted = i < 4;
+            repaidLoans.slice(0, 25).map((loan) => {
+              const principal = Number(loan.amount) || 0;
+              const due = getTotalDue(principal);
+              const paid = Number(loan.amount_paid) || due;
+              const settledAt = loan.repayment_at || loan.updated_at || loan.created_at;
               return (
                 <div
                   key={loan.id}
-                  className={`flex items-center justify-between rounded-xl px-3 py-2.5 border transition-colors ${
-                    isHighlighted
-                      ? 'bg-gradient-to-r from-[#7c6121]/45 via-[#5c4718]/35 to-[#3d2f10]/30 border-[#b38e32]/40'
-                      : 'bg-[#15161b] border-white/[0.05] hover:bg-[#1a1c22]'
-                  }`}
+                  className="rounded-xl bg-[#15161b] border border-white/[0.06] px-3.5 py-3 transition-colors hover:border-white/[0.13] hover:bg-[#191a20]"
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-6 h-6 rounded-md bg-[#acff46]/15 flex items-center justify-center shrink-0">
-                      <ShoppingBag className="w-3.5 h-3.5 text-[#acff46]" />
-                    </div>
+                  <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 text-xs">
-                        <span className="font-bold text-white truncate">
-                          #{loan.id.slice(0, 6).toUpperCase()}
-                        </span>
-                        <span className="text-neutral-300 truncate">{loan.user_name || 'Borrower'}</span>
-                        <span className="text-[10px] text-neutral-400 shrink-0">
-                          {timeAgo(loan.updated_at || loan.created_at)}
-                        </span>
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[#acff46]" />
+                        <span className="text-sm font-semibold text-white truncate">{loan.user_name || 'Borrower'}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 mt-1 text-[10px] text-neutral-500">
-                        <MapPin className="w-3 h-3 text-[#acff46]/80" />
-                        <span>{loan.repayment_country || 'Location not captured'}</span>
-                        {loan.repayment_at && <span className="text-neutral-600">session country</span>}
-                      </div>
+                      <div className="mt-1 text-[10px] font-mono text-neutral-500">Loan #{loan.id.slice(0, 8).toUpperCase()}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-bold text-white tabular-nums">${paid.toFixed(2)}</div>
+                      <div className="text-[10px] text-neutral-500">of ${due.toFixed(2)}</div>
                     </div>
                   </div>
-                  <span className="text-xs font-bold text-white shrink-0 ml-2 tabular-nums">
-                    ${paid.toFixed(0)}
-                  </span>
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2.5 text-[10px]">
+                    <span className="text-neutral-400">Principal <strong className="text-neutral-200">${principal.toFixed(2)}</strong></span>
+                    <span className="text-neutral-500">{timeAgo(settledAt)}</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-1.5 text-[10px] text-neutral-500">
+                    <MapPin className="w-3 h-3 text-neutral-400" />
+                    <span>{loan.repayment_country || 'Country not captured'}</span>
+                  </div>
                 </div>
               );
             })

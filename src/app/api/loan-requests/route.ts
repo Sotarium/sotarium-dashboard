@@ -44,17 +44,23 @@ export async function GET(req: Request) {
         .from('support_messages')
         .select('message, created_at')
         .eq('ticket_id', 'c4e47994-0742-42f1-9dc7-8a16daeae8c6')
-        .eq('sender_role', 'payment_credit')
+        // Include legacy repayment-address records. Older paybacks may have
+        // captured a country before the payment-credit row was created.
+        .in('sender_role', ['payment_credit', 'system'])
         .order('created_at', { ascending: false });
 
       for (const credit of credits || []) {
         try {
           const parsed = JSON.parse(credit.message);
-          if (parsed.loanId && !repaymentMap[parsed.loanId]) {
+          const country = parsed.repaymentCountry || parsed.ipCountry;
+          if (parsed.loanId && country && !repaymentMap[parsed.loanId]) {
             repaymentMap[parsed.loanId] = {
-              country: parsed.repaymentCountry || null,
+              country,
               at: parsed.updatedAt || parsed.createdAt || credit.created_at,
             };
+          }
+          if (parsed.loanId && parsed.repaymentCountry && repaymentMap[parsed.loanId]) {
+            repaymentMap[parsed.loanId].country = parsed.repaymentCountry;
           }
         } catch {}
       }

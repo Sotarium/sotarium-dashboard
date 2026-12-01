@@ -84,6 +84,7 @@ const SAMPLE_PULSES: GlobePulse[] = [
 
 function DottedGlobe({ activeAmounts }: { activeAmounts: string[] }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const activeAmountsKey = activeAmounts.join('|');
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -274,13 +275,15 @@ function DottedGlobe({ activeAmounts }: { activeAmounts: string[] }) {
         }
       });
 
-      rot += 0.0022;
+      // Keep the turn continuous and wrap it at exactly one full revolution.
+      // The amount key below prevents the 15s polling refresh from restarting it.
+      rot = (rot + 0.0045) % (Math.PI * 2);
       raf = requestAnimationFrame(draw);
     };
 
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [activeAmounts]);
+  }, [activeAmountsKey]);
 
   return <canvas ref={canvasRef} className="w-full h-full block" />;
 }

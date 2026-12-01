@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/auth';
-import { ShieldAlert, CheckCircle2, MapPin } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import { getTotalDue, getInterest } from '@/lib/interest';
+import UserProfileModal, { type UserProfileData } from '@/components/UserProfileModal';
 
 interface LoanItem {
   id: string;
@@ -16,6 +17,7 @@ interface LoanItem {
   updated_at?: string;
   repayment_country?: string | null;
   repayment_at?: string | null;
+  user_avatar?: string;
 }
 
 // Simplified continent polygons [lon, lat][] for realistic dotted 3D globe landmasses
@@ -80,11 +82,25 @@ const COUNTRY_CENTERS: Record<string, [number, number]> = {
 interface LocationMarker {
   country: string;
   count: number;
+  loans: LoanItem[];
 }
 
-function DottedGlobe({ activeLocations }: { activeLocations: LocationMarker[] }) {
+function DottedGlobe({
+  activeLocations,
+  onSelectLoan,
+  onHoverLocation,
+}: {
+  activeLocations: LocationMarker[];
+  onSelectLoan: (loan: LoanItem) => void;
+  onHoverLocation: (location: LocationMarker | null) => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const activeLocationsKey = activeLocations.map(({ country, count }) => `${country}:${count}`).join('|');
+  const activeLocationsRef = useRef(activeLocations);
+  const activeLocationsKey = activeLocations.map(({ country, count, loans }) => `${country}:${count}:${loans.map((loan) => loan.id).join(',')}`).join('|');
+
+  useEffect(() => {
+    activeLocationsRef.current = activeLocations;
+  }, [activeLocations]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -128,6 +144,7 @@ function DottedGlobe({ activeLocations }: { activeLocations: LocationMarker[] })
     const cosTilt = Math.cos(tilt);
     const sinTilt = Math.sin(tilt);
     let raf = 0;
+    let hitTargets: { x: number; y: number; radius: number; location: LocationMarker }[] = [];
 
     const project = (vx: number, vy: number, vz: number, rotAngle: number, R: number, cx: number, cy: number) => {
       const cosR = Math.cos(rotAngle);
@@ -156,6 +173,7 @@ function DottedGlobe({ activeLocations }: { activeLocations: LocationMarker[] })
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
+      hitTargets = [];
 
       const cx = w * 0.52;
       const cy = h * 0.54;
@@ -205,7 +223,7 @@ function DottedGlobe({ activeLocations }: { activeLocations: LocationMarker[] })
 
       // Only show markers backed by captured repayment-country data.
       const pulse = performance.now() * 0.002;
-      activeLocations.forEach(({ country, count }) => {
+      activeLocationsRef.current.forEach(({ country, count, loans }) => {
         const center = COUNTRY_CENTERS[country.toLowerCase()];
         if (!center) return;
         const v = toVec(center[0], center[1]);
@@ -227,6 +245,7 @@ function DottedGlobe({ activeLocations }: { activeLocations: LocationMarker[] })
         ctx.font = `600 ${11 * dpr}px sans-serif`;
         ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         ctx.fillText(`${country} · ${count}`, p.sx + 8 * dpr, p.sy - 8 * dpr);
+        hitTargets.push({ x: p.sx, y: p.sy, radius: 18 * dpr, location: { country, count, loans } });
       });
 
       // Keep the turn continuous and wrap it at exactly one full revolution.
@@ -235,18 +254,48 @@ function DottedGlobe({ activeLocations }: { activeLocations: LocationMarker[] })
       raf = requestAnimationFrame(draw);
     };
 
-    raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
-  }, [activeLocationsKey]);
+    const getTarget = (event: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const x = (event.clientX - rect.left) * dpr;
+      const y = (event.clientY - rect.top) * dpr;
+      return hitTargets.find((target) => Math.hypot(target.x - x, target.y - y) <= target.radius) || null;
+    };
+    const handlePointerMove = (event: PointerEvent) => {
+      const target = getTarget(event);
+      canvas.style.cursor = target ? 'pointer' : 'default';
+      onHoverLocation(target?.location || null);
+    };
+    const handlePointerLeave = () => {
+      canvas.style.cursor = 'default';
+      onHoverLocation(null);
+    };
+    const handleClick = (event: PointerEvent) => {
+      const target = getTarget(event);
+      if (target?.location.loans[0]) onSelectLoan(target.location.loans[0]);
+    };
 
-  return <canvas ref={canvasRef} className="w-full h-full block" />;
+    raf = requestAnimationFrame(draw);
+    canvas.addEventListener('pointermove', handlePointerMove);
+    canvas.addEventListener('pointerleave', handlePointerLeave);
+    canvas.addEventListener('click', handleClick);
+    return () => {
+      cancelAnimationFrame(raf);
+      canvas.removeEventListener('pointermove', handlePointerMove);
+      canvas.removeEventListener('pointerleave', handlePointerLeave);
+      canvas.removeEventListener('click', handleClick);
+    };
+  }, [activeLocationsKey, onHoverLocation, onSelectLoan]);
+
+  return <canvas ref={canvasRef} className="w-full h-full block pointer-events-auto" />;
 }
 
 export default function LivePage() {
   const { isOwner, isLoaded } = useAuth();
   const [loans, setLoans] = useState<LoanItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [now, setNow] = useState(0);
+  const [hoveredLocation, setHoveredLocation] = useState<LocationMarker | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<UserProfileData | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -254,24 +303,30 @@ export default function LivePage() {
       if (res.ok) {
         const data = await res.json();
         setLoans(Array.isArray(data) ? data : data.requests || []);
-        setNow(Date.now());
       }
-    } catch { /* silent */ } finally {
-      setLoading(false);
-    }
+    } catch { /* silent */ }
   }, []);
 
   useEffect(() => {
     if (isOwner) {
-      fetchData();
+      const initialFetch = window.setTimeout(() => void fetchData(), 0);
       const iv = setInterval(fetchData, 15000);
-      const clockIv = setInterval(() => setNow(Date.now()), 1000);
       return () => {
+        clearTimeout(initialFetch);
         clearInterval(iv);
-        clearInterval(clockIv);
       };
     }
   }, [isOwner, fetchData]);
+
+  const handleSelectLoan = useCallback((loan: LoanItem) => {
+    setSelectedUserId(loan.user_id);
+    setSelectedUser({
+      id: loan.user_id,
+      username: loan.user_name || 'Borrower',
+      displayName: loan.user_name || 'Borrower',
+      avatarUrl: loan.user_avatar || 'https://cdn.discordapp.com/embed/avatars/0.png',
+    });
+  }, []);
 
   if (isLoaded && !isOwner) {
     return (
@@ -297,24 +352,25 @@ export default function LivePage() {
     return counts;
   }, {});
   const locations = Object.entries(locationCounts).sort((a, b) => b[1] - a[1]);
-  const locationMarkers = locations.map(([country, count]) => ({ country, count }));
-
-  const timeAgo = (iso: string) => {
-    const mins = Math.floor((now - new Date(iso).getTime()) / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return `${mins}m ago`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h ago`;
-    return `${Math.floor(hrs / 24)}d ago`;
-  };
+  const locationMarkers = locations.map(([country, count]) => ({
+    country,
+    count,
+    loans: repaidLoans.filter((loan) => loan.repayment_country === country),
+  }));
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] w-full bg-[#090a0d] text-white rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col xl:flex-row relative shadow-[0_24px_90px_rgba(0,0,0,0.25)]">
+    <div className="min-h-[calc(100vh-3.5rem)] w-full bg-[#090a0d] text-white rounded-2xl border border-white/[0.06] overflow-hidden relative shadow-[0_24px_90px_rgba(0,0,0,0.25)]">
       {/* Main Globe + Left HUD Area */}
-      <div className="relative flex-1 min-h-[600px] xl:min-h-[680px] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
+      <div className="relative min-h-[600px] xl:min-h-[680px] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
         {/* Background 3D Rotating Dotted Globe */}
         <div className="absolute inset-0 xl:left-[14%] flex items-center justify-center pointer-events-none">
-          <DottedGlobe activeLocations={locationMarkers} />
+          <DottedGlobe activeLocations={locationMarkers} onSelectLoan={handleSelectLoan} onHoverLocation={setHoveredLocation} />
+          {hoveredLocation && (
+            <div className="absolute top-7 right-7 rounded-xl border border-[#acff46]/30 bg-[#10130f]/90 px-3 py-2 shadow-xl backdrop-blur-md pointer-events-none">
+              <p className="text-xs font-semibold text-white">{hoveredLocation.country}</p>
+              <p className="mt-0.5 text-[10px] text-[#acff46]">{hoveredLocation.count} repayment{hoveredLocation.count === 1 ? '' : 's'} · click to view profile</p>
+            </div>
+          )}
         </div>
 
         {/* Top-Left Brand + Revenue */}
@@ -359,63 +415,12 @@ export default function LivePage() {
           </div>
         </div>
       </div>
-
-      {/* Right Column: Useful payback ledger */}
-      <div className="w-full xl:w-[410px] shrink-0 bg-[#0d0e12]/95 border-t xl:border-t-0 xl:border-l border-white/[0.07] p-4 flex flex-col gap-3 max-h-[680px]">
-        <div className="flex items-start justify-between px-1 pt-1">
-          <div>
-            <h2 className="text-sm font-bold text-white">Recent paybacks</h2>
-            <p className="text-[10px] text-neutral-500 mt-0.5">Settled loans and repayment context</p>
-          </div>
-          <span className="rounded-full border border-[#acff46]/20 bg-[#acff46]/10 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.14em] text-[#acff46]">
-            {repaidLoans.length} settled
-          </span>
-        </div>
-
-        <div className="flex-1 overflow-y-auto space-y-2 pr-0.5">
-          {loading ? (
-            <p className="text-xs text-neutral-500 py-8 text-center">Loading paybacks…</p>
-          ) : repaidLoans.length === 0 ? (
-            <p className="text-xs text-neutral-500 py-8 text-center">No paybacks yet.</p>
-          ) : (
-            repaidLoans.slice(0, 25).map((loan) => {
-              const principal = Number(loan.amount) || 0;
-              const due = getTotalDue(principal);
-              const paid = Number(loan.amount_paid) || due;
-              const settledAt = loan.repayment_at || loan.updated_at || loan.created_at;
-              return (
-                <div
-                  key={loan.id}
-                  className="rounded-xl bg-[#15161b] border border-white/[0.06] px-3.5 py-3 transition-colors hover:border-white/[0.13] hover:bg-[#191a20]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 shrink-0 text-[#acff46]" />
-                        <span className="text-sm font-semibold text-white truncate">{loan.user_name || 'Borrower'}</span>
-                      </div>
-                      <div className="mt-1 text-[10px] font-mono text-neutral-500">Loan #{loan.id.slice(0, 8).toUpperCase()}</div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-sm font-bold text-white tabular-nums">${paid.toFixed(2)}</div>
-                      <div className="text-[10px] text-neutral-500">of ${due.toFixed(2)}</div>
-                    </div>
-                  </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2.5 text-[10px]">
-                    <span className="text-neutral-400">Principal <strong className="text-neutral-200">${principal.toFixed(2)}</strong></span>
-                    <span className="text-neutral-500">{timeAgo(settledAt)}</span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-1.5 text-[10px] text-neutral-500">
-                    <MapPin className="w-3 h-3 text-neutral-400" />
-                    <span>{loan.repayment_country || 'Country not captured'}</span>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-      </div>
+      <UserProfileModal
+        isOpen={Boolean(selectedUserId)}
+        onClose={() => { setSelectedUserId(null); setSelectedUser(null); }}
+        userId={selectedUserId}
+        initialUser={selectedUser}
+      />
     </div>
   );
 }

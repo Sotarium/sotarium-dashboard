@@ -273,7 +273,7 @@ function DottedGlobe({
         ctx.font = `600 ${11 * dpr}px sans-serif`;
         ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.72, markerAlpha)})`;
         ctx.fillText(`${country} · ${count}`, p.sx + 10 * dpr, p.sy - 10 * dpr);
-        hitTargets.push({ x: p.sx, y: p.sy, radius: 22 * dpr, location: { country, count, loans } });
+        hitTargets.push({ x: p.sx, y: p.sy, radius: 60 * dpr, location: { country, count, loans } });
       });
 
       // Keep the turn continuous and wrap it at exactly one full revolution.

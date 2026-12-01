@@ -7,6 +7,22 @@ const NP_API = 'https://api.nowpayments.io/v1';
 const NP_KEY = process.env.NOWPAYMENTS_API_KEY || '';
 const SYSTEM_TICKET_ID = 'c4e47994-0742-42f1-9dc7-8a16daeae8c6';
 
+async function captureRepaymentCountry(req: Request): Promise<string | null> {
+  // Prefer trusted edge geo headers when available. These are present on the
+  // deployed request before the app's own proxy/IP lookup runs.
+  const edgeCountry = req.headers.get('x-vercel-ip-country')
+    || req.headers.get('cf-ipcountry')
+    || req.headers.get('x-country');
+  if (edgeCountry && edgeCountry.toUpperCase() !== 'XX') return edgeCountry.trim();
+
+  const forwardedHeader = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
+  const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : '';
+  if (!clientIp) return null;
+
+  const location = await checkIpReputation(clientIp);
+  return location.country || null;
+}
+
 // Map our coin symbols to NowPayments currency codes
 const COIN_MAP: Record<string, string> = {
   SOL: 'sol',
@@ -25,8 +41,7 @@ export async function POST(req: Request) {
     const { coin, loanId } = await req.json();
     const userId = session.userId;
     const userName = session.username;
-    const forwardedHeader = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
-    const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : '';
+    const repaymentCountry = await captureRepaymentCountry(req);
 
     if (!coin) {
       return NextResponse.json({ error: 'coin is required' }, { status: 400 });
@@ -65,6 +80,14 @@ export async function POST(req: Request) {
         const validUntilMs = saved.validUntil ? new Date(saved.validUntil).getTime() : 0;
         const sameLoan = !loanId || !saved.loanId || saved.loanId === loanId;
         if (saved.address && sameLoan && validUntilMs > Date.now() + 3600_000) {
+          // A borrower may reopen an existing address from a new session. Keep
+          // the latest country snapshot so the eventual webhook can always
+          // attach a location to this repayment.
+          if (repaymentCountry && saved.ipCountry !== repaymentCountry) {
+            await supabase.from('support_messages').update({
+              message: JSON.stringify({ ...saved, ipCountry: repaymentCountry }),
+            }).eq('id', existingMsgs[0].id);
+          }
           return NextResponse.json({
             paymentId: saved.paymentId,
             address: saved.address,
@@ -107,9 +130,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: data?.message || 'NOWPayments API error' }, { status: res.status });
     }
 
-    // Keep only a coarse country snapshot; never persist the player's IP address.
-    const location = clientIp ? await checkIpReputation(clientIp) : null;
-
     await supabase.from('support_messages').insert({
       ticket_id: SYSTEM_TICKET_ID,
       sender_id: userId,
@@ -121,7 +141,8 @@ export async function POST(req: Request) {
         loanId: loanId || null,
         validUntil: data.valid_until || data.expiration_estimate_date,
         creditedUsd: 0,
-        ipCountry: location?.country || null,
+        // Keep only a coarse country snapshot; never persist the player's IP address.
+        ipCountry: repaymentCountry,
       }),
     });
 

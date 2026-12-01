@@ -104,6 +104,11 @@ function countryKey(country: string): string {
   return COUNTRY_ALIASES[normalized] || normalized;
 }
 
+function countryName(country: string): string {
+  const canonical = countryKey(country);
+  return canonical.replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 interface LocationMarker {
   country: string;
   count: number;
@@ -247,7 +252,6 @@ function DottedGlobe({
       }
 
       // Only show markers backed by captured repayment-country data.
-      const pulse = performance.now() * 0.002;
       activeLocationsRef.current.forEach(({ country, count, loans }) => {
         const center = COUNTRY_CENTERS[countryKey(country)];
         if (!center) return;
@@ -258,13 +262,6 @@ function DottedGlobe({
         // rotation. Back-side markers are dimmed, but never disappear.
         const markerAlpha = isFront ? 1 : 0.72;
 
-        const ringR = (10 + ((pulse + count) % 18)) * dpr;
-        ctx.strokeStyle = `rgba(172, 255, 70, ${(0.6 * markerAlpha).toFixed(2)})`;
-        ctx.lineWidth = 1.8 * dpr;
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, ringR, 0, Math.PI * 2);
-        ctx.stroke();
-
         ctx.fillStyle = `rgba(172, 255, 70, ${markerAlpha})`;
         ctx.beginPath();
         ctx.arc(p.sx, p.sy, (isFront ? 6 : 5.5) * dpr, 0, Math.PI * 2);
@@ -272,7 +269,7 @@ function DottedGlobe({
 
         ctx.font = `600 ${11 * dpr}px sans-serif`;
         ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.72, markerAlpha)})`;
-        ctx.fillText(`${country} · ${count}`, p.sx + 10 * dpr, p.sy - 10 * dpr);
+        ctx.fillText(countryName(country), p.sx + 10 * dpr, p.sy - 10 * dpr);
         hitTargets.push({ x: p.sx, y: p.sy, radius: 60 * dpr, location: { country, count, loans } });
       });
 

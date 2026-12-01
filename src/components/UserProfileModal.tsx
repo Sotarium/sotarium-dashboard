@@ -54,7 +54,7 @@ export default function UserProfileModal({
   initialUser,
   onLoanUpdated,
 }: UserProfileModalProps) {
-  const [activeTab, setActiveTab] = useState<'loans' | 'paid' | 'due'>('loans');
+  const [activeTab, setActiveTab] = useState<'paid' | 'due'>('paid');
   const [loading, setLoading] = useState(false);
   const [userData, setUserData] = useState<UserProfileData | null>(initialUser || null);
   const [loans, setLoans] = useState<UserLoan[]>([]);
@@ -157,7 +157,7 @@ export default function UserProfileModal({
     const isApproved = l.status === 'approved' || l.status === 'active';
     if (activeTab === 'paid') return isCompleted;
     if (activeTab === 'due') return isApproved && !isCompleted;
-    return true; // 'loans' tab shows all
+    return false;
   });
 
   const displayName = userData?.displayName || userData?.username || 'Discord User';
@@ -217,24 +217,8 @@ export default function UserProfileModal({
             )}
           </div>
 
-          {/* Category Tabs: Loans | Paid | Due */}
+          {/* Category Tabs: Paid | Due */}
           <div className="bg-[#1a1a1e] p-1 rounded-2xl flex items-center justify-between gap-1 border border-white/[0.04]">
-            <button
-              onClick={() => setActiveTab('loans')}
-              className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                activeTab === 'loans'
-                  ? 'bg-white text-black shadow-md'
-                  : 'text-neutral-400 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <span>Loans</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                activeTab === 'loans' ? 'bg-black/10 text-black' : 'bg-white/10 text-neutral-300'
-              }`}>
-                {stats.totalLoans}
-              </span>
-            </button>
-
             <button
               onClick={() => setActiveTab('paid')}
               className={`flex-1 py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
@@ -297,7 +281,7 @@ export default function UserProfileModal({
                 <p className="text-xs font-medium text-neutral-400">
                   {activeTab === 'paid' && 'No repaid loans on record for this user.'}
                   {activeTab === 'due' && 'No pending debts! This user has zero due.'}
-                  {activeTab === 'loans' && 'No loans recorded for this user yet.'}
+                  {activeTab === 'paid' && 'No repaid loans on record for this user.'}
                 </p>
               </div>
             ) : (
@@ -395,6 +379,5 @@ export default function UserProfileModal({
     </div>
   );
 }
-
 
 

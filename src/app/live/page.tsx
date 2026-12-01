@@ -79,6 +79,31 @@ const COUNTRY_CENTERS: Record<string, [number, number]> = {
   uk: [-3, 55], "united kingdom": [-3, 55], usa: [-100, 38], "united states": [-100, 38],
 };
 
+const COUNTRY_ALIASES: Record<string, string> = {
+  au: 'australia', australia: 'australia',
+  br: 'brazil', brazil: 'brazil',
+  ca: 'canada', canada: 'canada',
+  fr: 'france', france: 'france',
+  de: 'germany', germany: 'germany',
+  in: 'india', india: 'india',
+  jp: 'japan', japan: 'japan',
+  mx: 'mexico', mexico: 'mexico',
+  nl: 'netherlands', netherlands: 'netherlands',
+  nz: 'new zealand', 'new zealand': 'new zealand',
+  pl: 'poland', poland: 'poland',
+  pt: 'portugal', portugal: 'portugal',
+  es: 'spain', spain: 'spain',
+  ch: 'switzerland', switzerland: 'switzerland',
+  gb: 'united kingdom', uk: 'united kingdom', 'united kingdom': 'united kingdom',
+  us: 'united states', usa: 'united states', 'united states': 'united states',
+  'united states of america': 'united states',
+};
+
+function countryKey(country: string): string {
+  const normalized = country.trim().toLowerCase().replace(/[._-]+/g, ' ').replace(/\s+/g, ' ');
+  return COUNTRY_ALIASES[normalized] || normalized;
+}
+
 interface LocationMarker {
   country: string;
   count: number;
@@ -224,28 +249,31 @@ function DottedGlobe({
       // Only show markers backed by captured repayment-country data.
       const pulse = performance.now() * 0.002;
       activeLocationsRef.current.forEach(({ country, count, loans }) => {
-        const center = COUNTRY_CENTERS[country.toLowerCase()];
+        const center = COUNTRY_CENTERS[countryKey(country)];
         if (!center) return;
         const v = toVec(center[0], center[1]);
         const p = project(v.x, v.y, v.z, rot, R, cx, cy);
-        if (p.z <= 0.08) return;
+        const isFront = p.z > 0.08;
+        const markerAlpha = isFront ? 1 : 0.28;
 
         const ringR = (7 + ((pulse + count) % 16)) * dpr;
-        ctx.strokeStyle = 'rgba(172, 255, 70, 0.32)';
+        ctx.strokeStyle = `rgba(172, 255, 70, ${(0.32 * markerAlpha).toFixed(2)})`;
         ctx.lineWidth = 1.2 * dpr;
         ctx.beginPath();
         ctx.arc(p.sx, p.sy, ringR, 0, Math.PI * 2);
         ctx.stroke();
 
-        ctx.fillStyle = '#acff46';
+        ctx.fillStyle = `rgba(172, 255, 70, ${markerAlpha})`;
         ctx.beginPath();
         ctx.arc(p.sx, p.sy, 3.5 * dpr, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.font = `600 ${11 * dpr}px sans-serif`;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        ctx.fillText(`${country} · ${count}`, p.sx + 8 * dpr, p.sy - 8 * dpr);
-        hitTargets.push({ x: p.sx, y: p.sy, radius: 18 * dpr, location: { country, count, loans } });
+        if (isFront) {
+          ctx.font = `600 ${11 * dpr}px sans-serif`;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.fillText(`${country} · ${count}`, p.sx + 8 * dpr, p.sy - 8 * dpr);
+          hitTargets.push({ x: p.sx, y: p.sy, radius: 18 * dpr, location: { country, count, loans } });
+        }
       });
 
       // Keep the turn continuous and wrap it at exactly one full revolution.
@@ -347,16 +375,21 @@ export default function LivePage() {
     .filter((l) => ['approved', 'active', 'completed', 'repaid'].includes(l.status))
     .reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
 
-  const locationCounts = repaidLoans.reduce<Record<string, number>>((counts, loan) => {
-    if (loan.repayment_country) counts[loan.repayment_country] = (counts[loan.repayment_country] || 0) + 1;
-    return counts;
+  const repaymentLocationLoans = loans.filter((loan) => Boolean(loan.repayment_country));
+  const locationGroups = repaymentLocationLoans.reduce<Record<string, { country: string; loans: LoanItem[] }>>((groups, loan) => {
+    const country = loan.repayment_country!.trim();
+    const key = countryKey(country);
+    if (!groups[key]) groups[key] = { country, loans: [] };
+    groups[key].loans.push(loan);
+    return groups;
   }, {});
-  const locations = Object.entries(locationCounts).sort((a, b) => b[1] - a[1]);
-  const locationMarkers = locations.map(([country, count]) => ({
-    country,
-    count,
-    loans: repaidLoans.filter((loan) => loan.repayment_country === country),
-  }));
+  const locationMarkers = Object.values(locationGroups)
+    .sort((a, b) => b.loans.length - a.loans.length)
+    .map(({ country, loans: locationLoans }) => ({
+      country,
+      count: locationLoans.length,
+      loans: locationLoans,
+    }));
 
   return (
     <div className="min-h-[calc(100vh-3.5rem)] w-full bg-[#090a0d] text-white rounded-2xl border border-white/[0.06] overflow-hidden relative shadow-[0_24px_90px_rgba(0,0,0,0.25)]">

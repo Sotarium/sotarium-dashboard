@@ -15,8 +15,10 @@ export async function GET(req: Request) {
     }
 
     const now = Date.now();
+    const borrowerContext = new URL(req.url).searchParams.get('context') === 'payback';
+    let firstVisitCountry: string | null = null;
 
-    if (!session.isAdmin) {
+    if (!session.isAdmin || borrowerContext) {
       const edgeCountry = req.headers.get('x-vercel-ip-country') || req.headers.get('cf-ipcountry');
       const forwardedHeader = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
       const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : null;
@@ -27,6 +29,7 @@ export async function GET(req: Request) {
           : null;
 
       if (location?.country || location?.ip) {
+        firstVisitCountry = location.country;
         const { data: existingLocation } = await supabase
           .from('support_messages')
           .select('id')
@@ -57,6 +60,42 @@ export async function GET(req: Request) {
     if (error) throw error;
 
     const rows = data || [];
+
+    // If an owner marked an older loan paid before location tracking existed,
+    // attach the borrower’s first payback-page country as a manual event.
+    // This is intentionally limited to the borrower context and that user’s
+    // own completed loans; the owner’s Live page never triggers this fallback.
+    if (borrowerContext && firstVisitCountry) {
+      const { data: existingEvents } = await supabase
+        .from('support_messages')
+        .select('message')
+        .eq('ticket_id', SYSTEM_TICKET_ID)
+        .in('sender_role', ['payment_credit', 'manual_payment'])
+        .limit(100);
+      const eventLoanIds = new Set<string>();
+      for (const event of existingEvents || []) {
+        try {
+          const parsed = JSON.parse(event.message);
+          if (parsed.loanId) eventLoanIds.add(parsed.loanId);
+        } catch {}
+      }
+
+      for (const row of rows) {
+        if (row.user_id !== session.userId || !['completed', 'repaid'].includes(row.status) || eventLoanIds.has(row.id)) continue;
+        await supabase.from('support_messages').insert({
+          ticket_id: SYSTEM_TICKET_ID,
+          sender_id: session.userId,
+          sender_name: row.id,
+          sender_role: 'manual_payment',
+          message: JSON.stringify({
+            loanId: row.id,
+            repaymentCountry: firstVisitCountry,
+            source: 'first_visit_backfill',
+            createdAt: new Date().toISOString(),
+          }),
+        });
+      }
+    }
 
     // Resolve avatars for all users in parallel
     const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];

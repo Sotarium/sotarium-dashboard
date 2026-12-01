@@ -85,7 +85,7 @@ export default function PaybackPage() {
     }
     setLoadingLoan(true);
     try {
-      const res = await fetch('/api/loans');
+      const res = await fetch('/api/loans?context=payback');
       if (res.ok) {
         const data: LoanSummary[] = await res.json();
         const mine = data.find((l) => 

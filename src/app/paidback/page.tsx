@@ -162,10 +162,14 @@ export default function PaidbackPage() {
                         </span>
                       </div>
 
-                      {/* 100% Progress Bar */}
+                      {/* Paid Back progress bar — matches the Loans page */}
                       <div className="flex items-center justify-center">
-                        <div className="relative w-full max-w-[140px] h-6 rounded-full bg-[#00E823] overflow-hidden flex items-center justify-center shadow-[0_0_12px_rgba(0,232,35,0.2)]">
-                          <span className="text-[11px] font-black text-black tracking-tight">
+                        <div className="relative w-full max-w-[140px] h-5 rounded-full bg-white/[0.06] overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-700 animate-progress-stripes"
+                            style={{ width: '100%', backgroundColor: '#00E823' }}
+                          />
+                          <span className="absolute inset-0 flex items-center justify-center text-[10px] font-black text-white drop-shadow">
                             100%
                           </span>
                         </div>

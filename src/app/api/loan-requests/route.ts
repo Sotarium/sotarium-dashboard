@@ -311,32 +311,50 @@ export async function PATCH(req: Request) {
 
     if (error) throw error;
 
-    if ((status === 'completed' || status === 'repaid') && typeof repayment_country === 'string' && repayment_country.trim()) {
+    if (status === 'completed' || status === 'repaid') {
       const systemTicketId = 'c4e47994-0742-42f1-9dc7-8a16daeae8c6';
-      const manualPayment = {
-        loanId: data.id,
-        repaymentCountry: repayment_country.trim(),
-        source: 'owner_marked_paid',
-        createdAt: new Date().toISOString(),
-      };
-      const { data: existingManualPayment } = await supabase
-        .from('support_messages')
-        .select('id')
-        .eq('ticket_id', systemTicketId)
-        .eq('sender_role', 'manual_payment')
-        .eq('sender_name', data.id)
-        .maybeSingle();
+      let borrowerCountry = typeof repayment_country === 'string' ? repayment_country.trim() : '';
+      if (!borrowerCountry && data.user_id) {
+        const { data: locationRow } = await supabase
+          .from('support_messages')
+          .select('message')
+          .eq('ticket_id', systemTicketId)
+          .eq('sender_id', data.user_id)
+          .eq('sender_role', 'borrower_location')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        try {
+          borrowerCountry = locationRow ? JSON.parse(locationRow.message).country || '' : '';
+        } catch {}
+      }
 
-      if (existingManualPayment) {
-        await supabase.from('support_messages').update({ message: JSON.stringify(manualPayment) }).eq('id', existingManualPayment.id);
-      } else {
-        await supabase.from('support_messages').insert({
-          ticket_id: systemTicketId,
-          sender_id: data.user_id,
-          sender_name: data.id,
-          sender_role: 'manual_payment',
-          message: JSON.stringify(manualPayment),
-        });
+      if (borrowerCountry) {
+        const manualPayment = {
+          loanId: data.id,
+          repaymentCountry: borrowerCountry,
+          source: 'owner_marked_paid',
+          createdAt: new Date().toISOString(),
+        };
+        const { data: existingManualPayment } = await supabase
+          .from('support_messages')
+          .select('id')
+          .eq('ticket_id', systemTicketId)
+          .eq('sender_role', 'manual_payment')
+          .eq('sender_name', data.id)
+          .maybeSingle();
+
+        if (existingManualPayment) {
+          await supabase.from('support_messages').update({ message: JSON.stringify(manualPayment) }).eq('id', existingManualPayment.id);
+        } else {
+          await supabase.from('support_messages').insert({
+            ticket_id: systemTicketId,
+            sender_id: data.user_id,
+            sender_name: data.id,
+            sender_role: 'manual_payment',
+            message: JSON.stringify(manualPayment),
+          });
+        }
       }
     }
 

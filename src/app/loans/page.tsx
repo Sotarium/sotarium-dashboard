@@ -5,15 +5,6 @@ import { Search, Trash2, Pencil, Loader2, X, Check, Clock } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { getInterest, getTotalDue } from '@/lib/interest';
 
-const REPAYMENT_COUNTRIES = [
-  ['Australia', 'australia'], ['Brazil', 'brazil'], ['Canada', 'canada'],
-  ['France', 'france'], ['Germany', 'germany'], ['India', 'india'],
-  ['Japan', 'japan'], ['Mexico', 'mexico'], ['Netherlands', 'netherlands'],
-  ['New Zealand', 'new zealand'], ['Poland', 'poland'], ['Portugal', 'portugal'],
-  ['Spain', 'spain'], ['Switzerland', 'switzerland'], ['United Kingdom', 'united kingdom'],
-  ['United States', 'united states'],
-] as const;
-
 interface ActiveLoan {
   id: string;
   userId: string;
@@ -124,7 +115,6 @@ function EditLoanModal({
   const [amount, setAmount] = useState(loan.principal.toString());
   const [saving, setSaving] = useState(false);
   const [markPaid, setMarkPaid] = useState(false);
-  const [repaymentCountry, setRepaymentCountry] = useState('');
 
   const computedDueISO = () => {
     const ms = (days * 1440 + hours * 60 + mins) * 60000;
@@ -132,7 +122,6 @@ function EditLoanModal({
   };
 
   const handleSave = async () => {
-    if (markPaid && !repaymentCountry) return;
     setSaving(true);
     try {
       const payload: Record<string, unknown> = { id: loan.id, requesterId };
@@ -140,10 +129,7 @@ function EditLoanModal({
       if (notes !== loan.notes) payload.notes = notes;
       if (reason !== loan.reason) payload.reason = reason;
       if (amount !== loan.principal.toString()) payload.amount = parseFloat(amount);
-      if (markPaid) {
-        payload.status = 'completed';
-        payload.repayment_country = repaymentCountry;
-      }
+      if (markPaid) payload.status = 'completed';
 
       await fetch('/api/loan-requests', {
         method: 'PATCH',
@@ -253,20 +239,7 @@ function EditLoanModal({
                 </div>
                 <span className="text-xs text-neutral-300 font-medium">Mark as Paid</span>
               </label>
-              {markPaid && (
-                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] p-2.5 space-y-1.5">
-                  <label className="text-[11px] text-emerald-300 font-medium block">Borrower repayment country</label>
-                  <select
-                    value={repaymentCountry}
-                    onChange={(e) => setRepaymentCountry(e.target.value)}
-                    className="w-full bg-[#1a1a1e] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400/50"
-                  >
-                    <option value="">Select country...</option>
-                    {REPAYMENT_COUNTRIES.map(([label, value]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                  <p className="text-[10px] text-neutral-500">This is the borrower&apos;s country and will place the manual repayment dot on Live.</p>
-                </div>
-              )}
+              {markPaid && <p className="text-[10px] text-neutral-500 pl-10">Live will use the borrower&apos;s first recorded public IP country.</p>}
             </div>
           )}
         </div>
@@ -280,7 +253,7 @@ function EditLoanModal({
           </button>
           <button
             onClick={handleSave}
-            disabled={saving || (markPaid && !repaymentCountry)}
+            disabled={saving}
             className="flex-1 py-2 rounded-xl bg-white text-black text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer hover:bg-neutral-200 disabled:opacity-60"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}

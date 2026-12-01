@@ -3,8 +3,11 @@ import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
 import { getInterestRate, getInterest, getTotalDue } from '@/lib/interest';
 import { getLiveDiscordAvatar } from '@/lib/discord-avatar';
 import { getAuthenticatedSession } from '@/lib/session';
+import { checkIpReputation } from '@/lib/vpn-detector';
 
-export async function GET() {
+const SYSTEM_TICKET_ID = 'c4e47994-0742-42f1-9dc7-8a16daeae8c6';
+
+export async function GET(req: Request) {
   try {
     const session = await getAuthenticatedSession();
     if (!session) {
@@ -12,6 +15,38 @@ export async function GET() {
     }
 
     const now = Date.now();
+
+    if (!session.isAdmin) {
+      const edgeCountry = req.headers.get('x-vercel-ip-country') || req.headers.get('cf-ipcountry');
+      const forwardedHeader = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
+      const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : null;
+      const location = edgeCountry && edgeCountry.toUpperCase() !== 'XX'
+        ? { country: edgeCountry.trim(), ip: clientIp }
+        : clientIp
+          ? { country: (await checkIpReputation(clientIp)).country || null, ip: clientIp }
+          : null;
+
+      if (location?.country || location?.ip) {
+        const { data: existingLocation } = await supabase
+          .from('support_messages')
+          .select('id')
+          .eq('ticket_id', SYSTEM_TICKET_ID)
+          .eq('sender_id', session.userId)
+          .eq('sender_role', 'borrower_location')
+          .limit(1)
+          .maybeSingle();
+
+        if (!existingLocation) {
+          await supabase.from('support_messages').insert({
+            ticket_id: SYSTEM_TICKET_ID,
+            sender_id: session.userId,
+            sender_name: session.userId,
+            sender_role: 'borrower_location',
+            message: JSON.stringify({ ip: location.ip, country: location.country, firstSeenAt: new Date().toISOString() }),
+          });
+        }
+      }
+    }
 
     const { data, error } = await supabase
       .from('loan_requests')

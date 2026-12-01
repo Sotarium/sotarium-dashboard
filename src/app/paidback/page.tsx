@@ -157,7 +157,7 @@ export default function PaidbackPage() {
 
                       {/* Status */}
                       <div className="flex justify-center">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#7974FF]/10 text-[#9A96FF] border border-[#7974FF]/25">
                           Paid
                         </span>
                       </div>

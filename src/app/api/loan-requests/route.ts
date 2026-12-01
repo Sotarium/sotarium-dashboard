@@ -46,7 +46,7 @@ export async function GET(req: Request) {
         .eq('ticket_id', 'c4e47994-0742-42f1-9dc7-8a16daeae8c6')
         // Include legacy repayment-address records. Older paybacks may have
         // captured a country before the payment-credit row was created.
-        .in('sender_role', ['payment_credit', 'system'])
+        .in('sender_role', ['payment_credit', 'system', 'manual_payment'])
         .order('created_at', { ascending: false });
 
       for (const credit of credits || []) {
@@ -275,7 +275,7 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { id, status, due_date, notes, amount, reason } = body;
+    const { id, status, due_date, notes, amount, reason, repayment_country } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID is required' }, { status: 400 });
@@ -310,6 +310,35 @@ export async function PATCH(req: Request) {
       .single();
 
     if (error) throw error;
+
+    if ((status === 'completed' || status === 'repaid') && typeof repayment_country === 'string' && repayment_country.trim()) {
+      const systemTicketId = 'c4e47994-0742-42f1-9dc7-8a16daeae8c6';
+      const manualPayment = {
+        loanId: data.id,
+        repaymentCountry: repayment_country.trim(),
+        source: 'owner_marked_paid',
+        createdAt: new Date().toISOString(),
+      };
+      const { data: existingManualPayment } = await supabase
+        .from('support_messages')
+        .select('id')
+        .eq('ticket_id', systemTicketId)
+        .eq('sender_role', 'manual_payment')
+        .eq('sender_name', data.id)
+        .maybeSingle();
+
+      if (existingManualPayment) {
+        await supabase.from('support_messages').update({ message: JSON.stringify(manualPayment) }).eq('id', existingManualPayment.id);
+      } else {
+        await supabase.from('support_messages').insert({
+          ticket_id: systemTicketId,
+          sender_id: data.user_id,
+          sender_name: data.id,
+          sender_role: 'manual_payment',
+          message: JSON.stringify(manualPayment),
+        });
+      }
+    }
 
     // Credit 10% referral reward if admin/staff marked loan as paid (idempotent)
     if ((status === 'completed' || status === 'repaid') && data?.user_id) {

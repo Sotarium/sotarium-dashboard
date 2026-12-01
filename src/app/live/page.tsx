@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/auth';
-import { ShieldAlert, ShoppingBag, MapPin, Globe2 } from 'lucide-react';
+import { ShieldAlert, ShoppingBag, MapPin } from 'lucide-react';
 import { getTotalDue, getInterest } from '@/lib/interest';
 
 interface LoanItem {
@@ -245,7 +245,6 @@ export default function LivePage() {
   const { isOwner, isLoaded } = useAuth();
   const [loans, setLoans] = useState<LoanItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [lastCheckedSec, setLastCheckedSec] = useState(0);
   const [now, setNow] = useState(0);
 
   const fetchData = useCallback(async () => {
@@ -254,7 +253,6 @@ export default function LivePage() {
       if (res.ok) {
         const data = await res.json();
         setLoans(Array.isArray(data) ? data : data.requests || []);
-        setLastCheckedSec(0);
         setNow(Date.now());
       }
     } catch { /* silent */ } finally {
@@ -266,11 +264,9 @@ export default function LivePage() {
     if (isOwner) {
       fetchData();
       const iv = setInterval(fetchData, 15000);
-      const secIv = setInterval(() => setLastCheckedSec((s) => s + 1), 1000);
       const clockIv = setInterval(() => setNow(Date.now()), 1000);
       return () => {
         clearInterval(iv);
-        clearInterval(secIv);
         clearInterval(clockIv);
       };
     }
@@ -301,7 +297,6 @@ export default function LivePage() {
   }, {});
   const locations = Object.entries(locationCounts).sort((a, b) => b[1] - a[1]);
   const locationMarkers = locations.map(([country, count]) => ({ country, count }));
-  const capturedLocations = repaidLoans.filter((loan) => loan.repayment_country).length;
 
   const timeAgo = (iso: string) => {
     const mins = Math.floor((now - new Date(iso).getTime()) / 60000);
@@ -312,25 +307,6 @@ export default function LivePage() {
     return `${Math.floor(hrs / 24)}d ago`;
   };
 
-  // Build cumulative pace line from repaid loans
-  const pacePath = (() => {
-    if (repaidLoans.length === 0) return 'M 0 42 L 220 42';
-    const sorted = [...repaidLoans].reverse().slice(-10);
-    let running = 0;
-    const vals = sorted.map((l) => {
-      running += getTotalDue(Number(l.amount) || 0);
-      return running;
-    });
-    const maxV = Math.max(...vals, 1);
-    return vals
-      .map((v, i) => {
-        const x = (i / Math.max(1, vals.length - 1)) * 220;
-        const y = 44 - (v / maxV) * 36;
-        return `${i === 0 ? 'M' : 'L'} ${x} ${y}`;
-      })
-      .join(' ');
-  })();
-
   return (
     <div className="min-h-[calc(100vh-3.5rem)] w-full bg-[#090a0d] text-white rounded-2xl border border-white/[0.06] overflow-hidden flex flex-col xl:flex-row relative shadow-[0_24px_90px_rgba(0,0,0,0.25)]">
       {/* Main Globe + Left HUD Area */}
@@ -338,11 +314,6 @@ export default function LivePage() {
         {/* Background 3D Rotating Dotted Globe */}
         <div className="absolute inset-0 xl:left-[14%] flex items-center justify-center pointer-events-none">
           <DottedGlobe activeLocations={locationMarkers} />
-          {!loading && locations.length === 0 && (
-            <div className="absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#0d0e12]/80 px-3 py-1.5 text-[10px] text-neutral-500 backdrop-blur-md">
-              No repayment locations captured yet
-            </div>
-          )}
         </div>
 
         {/* Top-Left Brand + Revenue */}
@@ -375,29 +346,14 @@ export default function LivePage() {
               <p className="text-2xl font-bold text-white mt-0.5 tabular-nums">
                 ${totalLent.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
-              <p className="text-[10px] text-neutral-500 mt-1">last checked {lastCheckedSec}s ago</p>
             </div>
 
             {/* Row 3: Active Loans */}
             <div className="rounded-xl bg-[#141519]/85 backdrop-blur-md border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#acff46] animate-pulse" />
                 <span className="text-[11px] font-medium text-neutral-200">Active loans</span>
               </div>
               <span className="text-lg font-bold text-white tabular-nums">{activeLoans.length}</span>
-            </div>
-
-            {/* Row 4: Pace Chart */}
-            <div className="rounded-xl bg-[#141519]/85 backdrop-blur-md border border-white/[0.08] px-3.5 py-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-white">Pace</span>
-                <span className="text-[10px] font-semibold text-[#acff46]">+25% rate</span>
-              </div>
-              <svg viewBox="0 0 220 48" className="w-full h-11 overflow-visible">
-                <line x1="0" y1="44" x2="220" y2="44" stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" />
-                <path d={pacePath} fill="none" stroke="rgba(255,255,255,0.9)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="220" cy={pacePath.split(' ').slice(-1)[0] || 42} r="3" fill="#ffffff" />
-              </svg>
             </div>
           </div>
         </div>
@@ -460,27 +416,6 @@ export default function LivePage() {
           )}
         </div>
 
-        <div className="rounded-xl bg-[#15161b] border border-white/[0.06] p-3.5 space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Globe2 className="w-3.5 h-3.5 text-neutral-300" />
-              <span className="text-xs font-semibold text-white">Captured locations</span>
-            </div>
-            <span className="text-[10px] text-neutral-500">{capturedLocations}/{repaidLoans.length} captured</span>
-          </div>
-          {locations.length > 0 ? (
-            <div className="flex flex-wrap gap-1.5">
-              {locations.slice(0, 6).map(([country, count]) => (
-                <span key={country} className="inline-flex items-center gap-1 rounded-full bg-white/[0.05] border border-white/[0.06] px-2 py-1 text-[10px] text-neutral-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#acff46]" />
-                  {country}<span className="text-neutral-500">{count}</span>
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[10px] leading-relaxed text-neutral-500">No location is invented. New repayment sessions will show a country only when one is captured.</p>
-          )}
-        </div>
       </div>
     </div>
   );

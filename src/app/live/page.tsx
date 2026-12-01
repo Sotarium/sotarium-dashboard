@@ -290,7 +290,7 @@ export default function LivePage() {
   const [loans, setLoans] = useState<LoanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [lastCheckedSec, setLastCheckedSec] = useState(0);
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
 
   const fetchData = useCallback(async () => {
     try {
@@ -299,6 +299,7 @@ export default function LivePage() {
         const data = await res.json();
         setLoans(Array.isArray(data) ? data : data.requests || []);
         setLastCheckedSec(0);
+        setNow(Date.now());
       }
     } catch { /* silent */ } finally {
       setLoading(false);

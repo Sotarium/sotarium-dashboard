@@ -239,7 +239,6 @@ function EditLoanModal({
                 </div>
                 <span className="text-xs text-neutral-300 font-medium">Mark as Paid</span>
               </label>
-              {markPaid && <p className="text-[10px] text-neutral-500 pl-10">Live will use the borrower&apos;s first recorded public IP country.</p>}
             </div>
           )}
         </div>

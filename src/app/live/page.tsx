@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/lib/auth';
-import { ShieldAlert, ShoppingBag, MapPin, Globe2, Radio } from 'lucide-react';
+import { ShieldAlert, ShoppingBag, MapPin, Globe2 } from 'lucide-react';
 import { getTotalDue, getInterest } from '@/lib/interest';
 
 interface LoanItem {
@@ -68,23 +68,22 @@ interface GlobeDot {
   land: boolean;
 }
 
-interface GlobePulse {
-  from: [number, number];
-  to: [number, number];
-  amount: string;
-  phase: number;
+const COUNTRY_CENTERS: Record<string, [number, number]> = {
+  australia: [134, -25], brazil: [-51, -10], canada: [-106, 57],
+  france: [2, 46], germany: [10, 51], india: [79, 22], japan: [138, 36],
+  mexico: [-102, 23], netherlands: [5, 52], "new zealand": [172, -41],
+  poland: [19, 52], portugal: [-8, 39], spain: [-4, 40], switzerland: [8, 47],
+  uk: [-3, 55], "united kingdom": [-3, 55], usa: [-100, 38], "united states": [-100, 38],
+};
+
+interface LocationMarker {
+  country: string;
+  count: number;
 }
 
-const SAMPLE_PULSES: GlobePulse[] = [
-  { from: [-74, 40.7], to: [-0.1, 51.5], amount: '$15', phase: 0.0 },
-  { from: [2.3, 48.8], to: [-87.6, 41.8], amount: '$25', phase: 0.35 },
-  { from: [13.4, 52.5], to: [139.6, 35.6], amount: '$10', phase: 0.65 },
-  { from: [-122.4, 37.7], to: [4.9, 52.3], amount: '$50', phase: 0.2 },
-];
-
-function DottedGlobe({ activeAmounts }: { activeAmounts: string[] }) {
+function DottedGlobe({ activeLocations }: { activeLocations: LocationMarker[] }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const activeAmountsKey = activeAmounts.join('|');
+  const activeLocationsKey = activeLocations.map(({ country, count }) => `${country}:${count}`).join('|');
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -203,76 +202,30 @@ function DottedGlobe({ activeAmounts }: { activeAmounts: string[] }) {
         }
       }
 
-      // Animated meteor arcs + ripple rings + +$XX labels
-      const now = performance.now() * 0.00028;
-      SAMPLE_PULSES.forEach((pulse, idx) => {
-        const t = (now + pulse.phase) % 1;
-        const vA = toVec(pulse.from[0], pulse.from[1]);
-        const vB = toVec(pulse.to[0], pulse.to[1]);
+      // Only show markers backed by captured repayment-country data.
+      const pulse = performance.now() * 0.002;
+      activeLocations.forEach(({ country, count }) => {
+        const center = COUNTRY_CENTERS[country.toLowerCase()];
+        if (!center) return;
+        const v = toVec(center[0], center[1]);
+        const p = project(v.x, v.y, v.z, rot, R, cx, cy);
+        if (p.z <= 0.08) return;
 
-        const pA = project(vA.x, vA.y, vA.z, rot, R, cx, cy);
-        const pB = project(vB.x, vB.y, vB.z, rot, R, cx, cy);
+        const ringR = (7 + ((pulse + count) % 16)) * dpr;
+        ctx.strokeStyle = 'rgba(172, 255, 70, 0.32)';
+        ctx.lineWidth = 1.2 * dpr;
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, ringR, 0, Math.PI * 2);
+        ctx.stroke();
 
-        // Midpoint elevated above globe surface
-        const mx = (vA.x + vB.x) * 0.5;
-        const my = (vA.y + vB.y) * 0.5;
-        const mz = (vA.z + vB.z) * 0.5;
-        const mLen = Math.hypot(mx, my, mz) || 1;
-        const arcH = 1.45;
-        const pM = project((mx / mLen) * arcH, (my / mLen) * arcH, (mz / mLen) * arcH, rot, R, cx, cy);
+        ctx.fillStyle = '#acff46';
+        ctx.beginPath();
+        ctx.arc(p.sx, p.sy, 3.5 * dpr, 0, Math.PI * 2);
+        ctx.fill();
 
-        if (pA.z > -0.1 || pB.z > -0.1) {
-          // Shooting beam tail along quadratic bezier
-          const grad = ctx.createLinearGradient(pA.sx, pA.sy, pB.sx, pB.sy);
-          grad.addColorStop(0, 'rgba(255,255,255,0)');
-          grad.addColorStop(Math.max(0, t - 0.15), 'rgba(255,255,255,0.08)');
-          grad.addColorStop(t, 'rgba(255,255,255,0.95)');
-          grad.addColorStop(Math.min(1, t + 0.05), 'rgba(255,255,255,0)');
-          grad.addColorStop(1, 'rgba(255,255,255,0)');
-
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2 * dpr;
-          ctx.beginPath();
-          ctx.moveTo(pA.sx, pA.sy);
-          ctx.quadraticCurveTo(pM.sx, pM.sy, pB.sx, pB.sy);
-          ctx.stroke();
-
-          // Glowing head along curve
-          const omt = 1 - t;
-          const hx = omt * omt * pA.sx + 2 * omt * t * pM.sx + t * t * pB.sx;
-          const hy = omt * omt * pA.sy + 2 * omt * t * pM.sy + t * t * pB.sy;
-          const glow = ctx.createRadialGradient(hx, hy, 0, hx, hy, 12 * dpr);
-          glow.addColorStop(0, 'rgba(255, 255, 255, 1)');
-          glow.addColorStop(0.35, 'rgba(200, 225, 255, 0.5)');
-          glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = glow;
-          ctx.beginPath();
-          ctx.arc(hx, hy, 12 * dpr, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Destination sonar pulse ring & +$XX label when visible on front hemisphere
-        if (pB.z > 0.1) {
-          const ringT = (t * 1.4) % 1;
-          const ringR = (6 + ringT * 24) * dpr;
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - ringT) * 0.55})`;
-          ctx.lineWidth = 1.4 * dpr;
-          ctx.beginPath();
-          ctx.arc(pB.sx, pB.sy, ringR, 0, Math.PI * 2);
-          ctx.stroke();
-
-          // Inner bright node
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(pB.sx, pB.sy, 3.5 * dpr, 0, Math.PI * 2);
-          ctx.fill();
-
-          // +$XX callout text
-          const amtText = activeAmounts[idx % Math.max(1, activeAmounts.length)] || pulse.amount;
-          ctx.font = `600 ${12 * dpr}px sans-serif`;
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-          ctx.fillText(`+${amtText}`, pB.sx - 14 * dpr, pB.sy - 14 * dpr);
-        }
+        ctx.font = `600 ${11 * dpr}px sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillText(`${country} · ${count}`, p.sx + 8 * dpr, p.sy - 8 * dpr);
       });
 
       // Keep the turn continuous and wrap it at exactly one full revolution.
@@ -283,7 +236,7 @@ function DottedGlobe({ activeAmounts }: { activeAmounts: string[] }) {
 
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [activeAmountsKey]);
+  }, [activeLocationsKey]);
 
   return <canvas ref={canvasRef} className="w-full h-full block" />;
 }
@@ -342,13 +295,12 @@ export default function LivePage() {
     .filter((l) => ['approved', 'active', 'completed', 'repaid'].includes(l.status))
     .reduce((sum, l) => sum + (Number(l.amount) || 0), 0);
 
-  const activeAmounts = repaidLoans.slice(0, 4).map((l) => `$${getTotalDue(Number(l.amount) || 0).toFixed(0)}`);
-
   const locationCounts = repaidLoans.reduce<Record<string, number>>((counts, loan) => {
     if (loan.repayment_country) counts[loan.repayment_country] = (counts[loan.repayment_country] || 0) + 1;
     return counts;
   }, {});
   const locations = Object.entries(locationCounts).sort((a, b) => b[1] - a[1]);
+  const locationMarkers = locations.map(([country, count]) => ({ country, count }));
   const capturedLocations = repaidLoans.filter((loan) => loan.repayment_country).length;
 
   const timeAgo = (iso: string) => {
@@ -385,7 +337,12 @@ export default function LivePage() {
       <div className="relative flex-1 min-h-[600px] xl:min-h-[680px] flex flex-col justify-between p-6 sm:p-8 overflow-hidden">
         {/* Background 3D Rotating Dotted Globe */}
         <div className="absolute inset-0 xl:left-[14%] flex items-center justify-center pointer-events-none">
-          <DottedGlobe activeAmounts={activeAmounts} />
+          <DottedGlobe activeLocations={locationMarkers} />
+          {!loading && locations.length === 0 && (
+            <div className="absolute bottom-10 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#0d0e12]/80 px-3 py-1.5 text-[10px] text-neutral-500 backdrop-blur-md">
+              No repayment locations captured yet
+            </div>
+          )}
         </div>
 
         {/* Top-Left Brand + Revenue */}
@@ -451,9 +408,6 @@ export default function LivePage() {
         <div className="flex items-center justify-between px-1 pt-1">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-bold text-white">Paybacks</h2>
-            <span className="inline-flex items-center gap-1 text-[9px] uppercase tracking-[0.16em] text-[#acff46]">
-              <Radio className="w-3 h-3" /> live
-            </span>
           </div>
           <span className="text-[11px] text-neutral-500">{repaidLoans.length}</span>
         </div>
@@ -493,7 +447,7 @@ export default function LivePage() {
                       <div className="flex items-center gap-1.5 mt-1 text-[10px] text-neutral-500">
                         <MapPin className="w-3 h-3 text-[#acff46]/80" />
                         <span>{loan.repayment_country || 'Location not captured'}</span>
-                        {loan.repayment_at && <span className="text-neutral-600">at payback</span>}
+                        {loan.repayment_at && <span className="text-neutral-600">session country</span>}
                       </div>
                     </div>
                   </div>
@@ -510,7 +464,7 @@ export default function LivePage() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Globe2 className="w-3.5 h-3.5 text-neutral-300" />
-              <span className="text-xs font-semibold text-white">Live locations</span>
+              <span className="text-xs font-semibold text-white">Captured locations</span>
             </div>
             <span className="text-[10px] text-neutral-500">{capturedLocations}/{repaidLoans.length} captured</span>
           </div>
@@ -524,7 +478,7 @@ export default function LivePage() {
               ))}
             </div>
           ) : (
-            <p className="text-[10px] leading-relaxed text-neutral-500">New paybacks will show the player&apos;s country captured during checkout.</p>
+            <p className="text-[10px] leading-relaxed text-neutral-500">No location is invented. New repayment sessions will show a country only when one is captured.</p>
           )}
         </div>
       </div>

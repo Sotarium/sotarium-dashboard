@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
 
-export const dynamic = 'force-dynamic';
-
 export async function GET() {
   try {
     const { error } = await supabase.from('users').select('id').limit(1);

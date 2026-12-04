@@ -290,6 +290,9 @@ export async function PATCH(req: Request) {
         return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
       }
       updatePayload.status = status;
+      if (status === 'approved' && due_date === undefined) {
+        updatePayload.due_date = new Date(Date.now() + 7 * 24 * 3600000).toISOString();
+      }
     }
     if (due_date !== undefined) updatePayload.due_date = due_date;
     if (notes !== undefined) updatePayload.notes = notes;

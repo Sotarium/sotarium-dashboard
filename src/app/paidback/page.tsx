@@ -24,7 +24,7 @@ interface PaidLoan {
 }
 
 export default function PaidbackPage() {
-  const { user, isAdmin, isLoaded } = useAuth();
+  const { isAdmin, isLoaded } = useAuth();
   const [loans, setLoans] = useState<PaidLoan[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');

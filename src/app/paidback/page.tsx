@@ -52,7 +52,10 @@ export default function PaidbackPage() {
   const handleDelete = async (id: string) => {
     setLoans((prev) => prev.filter((l) => l.id !== id));
     try {
-      await fetch(`/api/loan-requests?id=${id}&requesterId=${user?.id || ''}`, { method: 'DELETE' });
+      const res = await fetch(`/api/loan-requests?id=${id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        fetchPaidLoans();
+      }
     } catch (err) {
       console.error(err);
       fetchPaidLoans();

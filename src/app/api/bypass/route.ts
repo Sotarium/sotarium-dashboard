@@ -27,7 +27,12 @@ export async function GET() {
 
     const userMap: Record<string, { id: string; username: string; avatar?: string; role: string }> = {};
 
+    const archivedIds = new Set<string>();
     (dbUsers || []).forEach((u) => {
+      if (u.role === 'archived_test') {
+        archivedIds.add(u.id);
+        return;
+      }
       userMap[u.id] = {
         id: u.id,
         username: u.username || 'User',
@@ -37,7 +42,7 @@ export async function GET() {
     });
 
     (loans || []).forEach((l) => {
-      if (l.user_id && !userMap[l.user_id]) {
+      if (l.user_id && !archivedIds.has(l.user_id) && !userMap[l.user_id]) {
         userMap[l.user_id] = {
           id: l.user_id,
           username: l.user_name || 'Borrower',

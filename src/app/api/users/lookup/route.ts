@@ -153,6 +153,7 @@ export async function GET(req: Request) {
     }> = {};
 
     (allDbUsers || []).forEach((u) => {
+      if (u.role === 'archived_test') return;
       const uLoans = (loansByUser[u.id] || []).filter((l) =>
         ['approved', 'active', 'completed', 'repaid'].includes(l.status)
       );

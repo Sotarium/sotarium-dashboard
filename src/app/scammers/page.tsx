@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Search, Loader2, Info, X, Trash2, Plus } from 'lucide-react';
 import UserProfileModal, { type UserProfileData } from '@/components/UserProfileModal';
 import { useAuth } from '@/lib/auth';
@@ -34,7 +34,10 @@ function ScammerInfoOverlay({ scammer, onClose }: { scammer: ScammerEntry; onClo
             />
           </div>
           <div className="text-center">
-            <div className="text-base font-bold text-white">{scammer.userName}</div>
+            <div className="text-base font-bold text-white">{scammer.userHandle ? `@${scammer.userHandle}` : scammer.userName}</div>
+            {scammer.userHandle && scammer.userName !== scammer.userHandle && (
+              <div className="text-xs text-neutral-400 mt-0.5">{scammer.userName}</div>
+            )}
             <span className="text-[9px] font-bold bg-yellow-500/15 text-yellow-400 border border-yellow-500/30 px-2 py-0.5 rounded-full uppercase tracking-wide">
               Scammer
             </span>
@@ -82,6 +85,7 @@ interface ScammerEntry {
   id: string;
   userId: string;
   userName: string;
+  userHandle?: string;
   userAvatar: string;
   principal: number;
   totalDue: number;
@@ -106,10 +110,10 @@ export default function HallOfShamePage() {
   const [addDays, setAddDays] = useState('14');
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState('');
-  const fetchScammers = async () => {
-    setLoading(true);
+  const fetchScammers = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     try {
-      const res = await fetch('/api/hall-of-shame');
+      const res = await fetch('/api/hall-of-shame', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         setScammers(data.scammers || []);
@@ -117,11 +121,15 @@ export default function HallOfShamePage() {
     } catch (err) {
       console.error('Failed to load hall of shame:', err);
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => { fetchScammers(); }, []);
+  useEffect(() => {
+    void fetchScammers();
+    const interval = setInterval(() => void fetchScammers(false), 1000);
+    return () => clearInterval(interval);
+  }, [fetchScammers]);
 
   const handleCopy = (id: string) => {
     navigator.clipboard.writeText(id);
@@ -186,7 +194,7 @@ export default function HallOfShamePage() {
   const filtered = scammers.filter((s) => {
     if (!query) return true;
     const lower = query.toLowerCase();
-    return s.userName.toLowerCase().includes(lower) || s.userId.includes(lower);
+    return s.userName.toLowerCase().includes(lower) || (s.userHandle?.toLowerCase().includes(lower) ?? false) || s.userId.includes(lower);
   });
 
   return (
@@ -259,7 +267,12 @@ export default function HallOfShamePage() {
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-white truncate">{scammer.userName}</span>
+                      <span className="text-sm font-bold text-white truncate">
+                        {scammer.userHandle ? `@${scammer.userHandle}` : scammer.userName}
+                      </span>
+                      {scammer.userHandle && scammer.userName !== scammer.userHandle && (
+                        <span className="text-xs text-neutral-500 truncate">{scammer.userName}</span>
+                      )}
                     </div>
                   </div>
                 </div>

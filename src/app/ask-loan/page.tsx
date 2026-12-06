@@ -96,7 +96,8 @@ export default function AskLoanPage() {
     return 1;
   })();
 
-  const userMaxLimit = Math.max(earnedLimit, manualLimit);
+  const hasManualLimit = (user?.limitTier ?? 0) > 0;
+  const userMaxLimit = hasManualLimit ? manualLimit : earnedLimit;
   const hasEverRepaid = requests.some((r) => r.status === 'completed' || r.status === 'repaid') || manualLimit > 1;
 
   useEffect(() => {

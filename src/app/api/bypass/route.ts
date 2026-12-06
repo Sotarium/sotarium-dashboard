@@ -22,14 +22,15 @@ export async function GET() {
 
     const { data: loans } = await supabase
       .from('loan_requests')
-      .select('user_id, user_name')
+      .select('user_id, user_name, status')
       .order('created_at', { ascending: false });
 
     const userMap: Record<string, { id: string; username: string; avatar?: string; role: string }> = {};
 
     const archivedIds = new Set<string>();
+    const scammerIds = new Set((loans || []).filter((loan) => loan.status === 'scammer').map((loan) => loan.user_id));
     (dbUsers || []).forEach((u) => {
-      if (u.role === 'archived_test') {
+      if (u.role === 'archived_test' || u.role?.startsWith('scammer') || scammerIds.has(u.id)) {
         archivedIds.add(u.id);
         return;
       }
@@ -42,7 +43,7 @@ export async function GET() {
     });
 
     (loans || []).forEach((l) => {
-      if (l.user_id && !archivedIds.has(l.user_id) && !userMap[l.user_id]) {
+      if (l.user_id && l.status !== 'scammer' && !scammerIds.has(l.user_id) && !archivedIds.has(l.user_id) && !userMap[l.user_id]) {
         userMap[l.user_id] = {
           id: l.user_id,
           username: l.user_name || 'Borrower',

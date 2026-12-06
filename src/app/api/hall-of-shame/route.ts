@@ -4,6 +4,8 @@ import { getTotalDue } from '@/lib/interest';
 import { getLiveDiscordAvatar } from '@/lib/discord-avatar';
 import { getAuthenticatedSession } from '@/lib/session';
 
+const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || '';
+
 export async function GET() {
   try {
     const now = Date.now();
@@ -27,6 +29,25 @@ export async function GET() {
       userIds.map((uid) => getLiveDiscordAvatar(uid, dbAvatarMap[uid]).then((url) => [uid, url] as [string, string]))
     );
     const avatarMap = Object.fromEntries(avatarEntries);
+
+    // Resolve the current Discord handle for each unique user ID on every refresh.
+    const handleEntries = await Promise.all(
+      userIds.map(async (uid): Promise<[string, string | undefined]> => {
+        if (!/^\d{17,20}$/.test(uid) || !DISCORD_BOT_TOKEN) return [uid, undefined];
+        try {
+          const res = await fetch(`https://discord.com/api/v10/users/${uid}`, {
+            headers: { Authorization: `Bot ${DISCORD_BOT_TOKEN}` },
+            cache: 'no-store',
+          });
+          if (!res.ok) return [uid, undefined];
+          const discordUser = await res.json();
+          return [uid, typeof discordUser.username === 'string' ? discordUser.username : undefined];
+        } catch {
+          return [uid, undefined];
+        }
+      })
+    );
+    const handleMap = Object.fromEntries(handleEntries);
 
     // Find overdue ones, auto-promote in one batch update
     const toPromote = rows
@@ -58,6 +79,7 @@ export async function GET() {
           id: item.id,
           userId: item.user_id,
           userName: item.user_name || 'Defaulter',
+          userHandle: handleMap[item.user_id],
           userAvatar: avatarMap[item.user_id] || 'https://cdn.discordapp.com/embed/avatars/0.png',
           principal: amt,
           totalDue: Math.round(getTotalDue(amt) * 100) / 100,
@@ -69,10 +91,13 @@ export async function GET() {
         };
       });
 
-    return NextResponse.json({
-      scammers,
-      stats: { totalScammers: scammers.length, totalDefaulted: scammers.reduce((a, s) => a + s.totalDue, 0) },
-    });
+    return NextResponse.json(
+      {
+        scammers,
+        stats: { totalScammers: scammers.length, totalDefaulted: scammers.reduce((a, s) => a + s.totalDue, 0) },
+      },
+      { headers: { 'Cache-Control': 'no-store, max-age=0' } }
+    );
   } catch (err) {
     console.error('Error fetching hall of shame:', err);
     return NextResponse.json({ error: 'Failed to fetch hall of shame' }, { status: 500 });

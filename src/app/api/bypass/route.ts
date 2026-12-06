@@ -4,6 +4,7 @@ import { getLiveDiscordAvatar } from '@/lib/discord-avatar';
 import { getAuthenticatedSession } from '@/lib/session';
 
 const ALLOWED_TIERS = new Set([0, 1, 5, 10, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250]);
+const HIDDEN_BYPASS_USERNAMES = new Set(['probe105486', 'probe97464', 'discord user']);
 
 // GET: list all registered users & borrowers with resolved Discord avatars and tier limits
 export async function GET() {
@@ -30,7 +31,13 @@ export async function GET() {
     const archivedIds = new Set<string>();
     const scammerIds = new Set((loans || []).filter((loan) => loan.status === 'scammer').map((loan) => loan.user_id));
     (dbUsers || []).forEach((u) => {
-      if (u.role === 'archived_test' || u.role?.startsWith('scammer') || scammerIds.has(u.id)) {
+      const normalizedUsername = (u.username || '').trim().toLowerCase();
+      if (
+        u.role === 'archived_test' ||
+        u.role?.startsWith('scammer') ||
+        scammerIds.has(u.id) ||
+        HIDDEN_BYPASS_USERNAMES.has(normalizedUsername)
+      ) {
         archivedIds.add(u.id);
         return;
       }
@@ -43,7 +50,15 @@ export async function GET() {
     });
 
     (loans || []).forEach((l) => {
-      if (l.user_id && l.status !== 'scammer' && !scammerIds.has(l.user_id) && !archivedIds.has(l.user_id) && !userMap[l.user_id]) {
+      const normalizedUsername = (l.user_name || '').trim().toLowerCase();
+      if (
+        l.user_id &&
+        l.status !== 'scammer' &&
+        !scammerIds.has(l.user_id) &&
+        !archivedIds.has(l.user_id) &&
+        !HIDDEN_BYPASS_USERNAMES.has(normalizedUsername) &&
+        !userMap[l.user_id]
+      ) {
         userMap[l.user_id] = {
           id: l.user_id,
           username: l.user_name || 'Borrower',

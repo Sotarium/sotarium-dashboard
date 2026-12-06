@@ -34,9 +34,9 @@ function ScammerInfoOverlay({ scammer, onClose }: { scammer: ScammerEntry; onClo
             />
           </div>
           <div className="text-center">
-            <div className="text-base font-bold text-white">{scammer.userHandle ? `@${scammer.userHandle}` : scammer.userName}</div>
-            {scammer.userHandle && scammer.userName !== scammer.userHandle && (
-              <div className="text-xs text-neutral-400 mt-0.5">{scammer.userName}</div>
+            <div className="text-base font-bold text-white">{scammer.userName}</div>
+            {scammer.userHandle && (
+              <div className="text-xs text-neutral-400 mt-0.5">@{scammer.userHandle}</div>
             )}
             <span className="text-[9px] font-bold bg-yellow-500/15 text-yellow-400 border border-yellow-500/30 px-2 py-0.5 rounded-full uppercase tracking-wide">
               Scammer
@@ -267,12 +267,12 @@ export default function HallOfShamePage() {
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-bold text-white truncate">
-                        {scammer.userHandle ? `@${scammer.userHandle}` : scammer.userName}
-                      </span>
-                      {scammer.userHandle && scammer.userName !== scammer.userHandle && (
-                        <span className="text-xs text-neutral-500 truncate">{scammer.userName}</span>
-                      )}
+                      <div className="min-w-0">
+                        <span className="block text-sm font-bold text-white truncate">{scammer.userName}</span>
+                        {scammer.userHandle && (
+                          <span className="block text-xs text-neutral-500 truncate">@{scammer.userHandle}</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

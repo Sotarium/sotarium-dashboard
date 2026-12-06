@@ -26,6 +26,8 @@ interface BorrowerCardData {
   completedCount: number;
 }
 
+const HIDDEN_SEARCH_USERNAMES = new Set(['probe105486', 'probe97464', 'discord user']);
+
 export default function UserSearchPage() {
   const router = useRouter();
   const { user, isOwner, isLoaded } = useAuth();
@@ -102,13 +104,18 @@ export default function UserSearchPage() {
     setIsModalOpen(true);
   };
 
+  const visibleUsers = useMemo(
+    () => usersList.filter((u) => !HIDDEN_SEARCH_USERNAMES.has(u.username.trim().toLowerCase())),
+    [usersList]
+  );
+
   const filteredUsers = useMemo(() => {
-    return usersList.filter((u) => {
+    return visibleUsers.filter((u) => {
       if (filter === 'due') return u.totalDue > 0;
       if (filter === 'paid') return u.totalPaid > 0;
       return true;
     });
-  }, [usersList, filter]);
+  }, [visibleUsers, filter]);
 
   if (!isLoaded || !isOwner) {
     return (
@@ -182,7 +189,7 @@ export default function UserSearchPage() {
               : 'bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08]'
           }`}
         >
-          All Users ({usersList.length})
+          All Users ({visibleUsers.length})
         </button>
         <button
           onClick={() => setFilter('due')}
@@ -192,7 +199,7 @@ export default function UserSearchPage() {
               : 'bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08]'
           }`}
         >
-          Pending Debt ({usersList.filter((u) => u.totalDue > 0).length})
+          Pending Debt ({visibleUsers.filter((u) => u.totalDue > 0).length})
         </button>
         <button
           onClick={() => setFilter('paid')}
@@ -202,7 +209,7 @@ export default function UserSearchPage() {
               : 'bg-white/[0.04] text-neutral-400 hover:text-white hover:bg-white/[0.08]'
           }`}
         >
-          Paid Back ({usersList.filter((u) => u.totalPaid > 0).length})
+          Paid Back ({visibleUsers.filter((u) => u.totalPaid > 0).length})
         </button>
       </div>
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Search, Loader2, Info, X, Trash2 } from 'lucide-react';
+import { Search, Loader2, Info, X, Trash2, Plus } from 'lucide-react';
 import UserProfileModal, { type UserProfileData } from '@/components/UserProfileModal';
 import { useAuth } from '@/lib/auth';
 
@@ -100,6 +100,12 @@ export default function HallOfShamePage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedScammer, setSelectedScammer] = useState<ScammerEntry | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [addUsername, setAddUsername] = useState('');
+  const [addAmount, setAddAmount] = useState('');
+  const [addDays, setAddDays] = useState('14');
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState('');
   const fetchScammers = async () => {
     setLoading(true);
     try {
@@ -146,6 +152,37 @@ export default function HallOfShamePage() {
     }
   };
 
+  const handleAddScammer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdding(true);
+    setAddError('');
+    try {
+      const res = await fetch('/api/hall-of-shame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: addUsername.trim(),
+          amount: parseFloat(addAmount),
+          overdueDays: parseInt(addDays, 10) || 14,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setAddError(json.error || 'Failed to add scammer');
+      } else {
+        setShowAdd(false);
+        setAddUsername('');
+        setAddAmount('');
+        setAddDays('14');
+        fetchScammers();
+      }
+    } catch {
+      setAddError('Network error');
+    } finally {
+      setAdding(false);
+    }
+  };
+
   const filtered = scammers.filter((s) => {
     if (!query) return true;
     const lower = query.toLowerCase();
@@ -166,6 +203,15 @@ export default function HallOfShamePage() {
           </div>
         </div>
 
+        {(isOwner || isAdmin) && (
+          <button
+            onClick={() => setShowAdd(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/30 text-yellow-300 text-xs font-semibold transition-all cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Scammer</span>
+          </button>
+        )}
       </div>
 
       {/* Search */}
@@ -253,6 +299,66 @@ export default function HallOfShamePage() {
       {/* Scammer Info Overlay */}
       {selectedScammer && (
         <ScammerInfoOverlay scammer={selectedScammer} onClose={() => setSelectedScammer(null)} />
+      )}
+
+      {/* Add Scammer Modal */}
+      {showAdd && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={() => setShowAdd(false)}>
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+          <form
+            onSubmit={handleAddScammer}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-sm bg-[#111113] border border-white/[0.08] rounded-2xl p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white">Add Scammer</h3>
+              <button
+                type="button"
+                onClick={() => setShowAdd(false)}
+                className="p-1 rounded-lg text-neutral-400 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <input
+                type="text"
+                placeholder="Username (e.g. Ethan)"
+                value={addUsername}
+                onChange={(e) => setAddUsername(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#18181b] border border-white/[0.08] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-500/40"
+              />
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="Borrowed amount ($)"
+                value={addAmount}
+                onChange={(e) => setAddAmount(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#18181b] border border-white/[0.08] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-500/40"
+              />
+              <input
+                type="number"
+                min="1"
+                placeholder="Days to payback / overdue (e.g. 14)"
+                value={addDays}
+                onChange={(e) => setAddDays(e.target.value)}
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#18181b] border border-white/[0.08] text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-yellow-500/40"
+              />
+            </div>
+            {addError && <p className="text-xs text-red-400">{addError}</p>}
+            <button
+              type="submit"
+              disabled={adding}
+              className="w-full py-2.5 rounded-xl bg-yellow-400 text-black font-bold text-xs hover:bg-yellow-300 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {adding ? 'Adding...' : 'Add to Scammers'}
+            </button>
+          </form>
+        </div>
       )}
     </div>
   );

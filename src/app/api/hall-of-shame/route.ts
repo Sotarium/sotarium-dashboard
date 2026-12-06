@@ -79,6 +79,76 @@ export async function GET() {
   }
 }
 
+export async function POST(req: Request) {
+  try {
+    const session = await getAuthenticatedSession();
+    if (!session?.isAdmin) {
+      return NextResponse.json({ error: 'Unauthorized: Admin privileges required' }, { status: 403 });
+    }
+
+    const { username, amount, overdueDays = 14, reason } = await req.json();
+    const cleanName = String(username || '').trim();
+    const parsedAmt = parseFloat(amount);
+    const parsedDays = Math.max(1, parseInt(String(overdueDays), 10) || 14);
+
+    if (!cleanName || isNaN(parsedAmt) || parsedAmt <= 0) {
+      return NextResponse.json({ error: 'Valid username and amount are required' }, { status: 400 });
+    }
+
+    const { data: matchedUsers } = await supabase
+      .from('users')
+      .select('id, username')
+      .ilike('username', cleanName)
+      .limit(1);
+
+    const matched = matchedUsers?.[0];
+    const targetUserId = matched?.id || cleanName;
+    const targetUserName = matched?.username || cleanName;
+    const dueDate = new Date(Date.now() - parsedDays * 86400000).toISOString();
+
+    const { data: existingLoans } = await supabase
+      .from('loan_requests')
+      .select('id')
+      .eq('user_id', targetUserId)
+      .in('status', ['approved', 'active', 'overdue', 'pending'])
+      .order('created_at', { ascending: false })
+      .limit(1);
+
+    if (existingLoans && existingLoans.length > 0) {
+      const { error } = await supabase
+        .from('loan_requests')
+        .update({
+          status: 'scammer',
+          amount: parsedAmt,
+          due_date: dueDate,
+          reason: reason || `Defaulted $${parsedAmt.toFixed(2)} loan (${parsedDays} days overdue)`,
+        })
+        .eq('id', existingLoans[0].id);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    } else {
+      const { error } = await supabase.from('loan_requests').insert({
+        user_id: targetUserId,
+        user_name: targetUserName,
+        amount: parsedAmt,
+        status: 'scammer',
+        due_date: dueDate,
+        crypto_currency: 'SOL',
+        reason: reason || `Defaulted $${parsedAmt.toFixed(2)} loan (${parsedDays} days overdue)`,
+      });
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    if (matched?.id) {
+      await supabase.from('users').update({ role: 'scammer' }).eq('id', matched.id);
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('Add scammer error:', err);
+    return NextResponse.json({ error: 'Failed to add scammer' }, { status: 500 });
+  }
+}
+
 export async function DELETE(req: Request) {
   try {
     const session = await getAuthenticatedSession();

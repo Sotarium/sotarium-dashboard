@@ -8,7 +8,7 @@ export default function LoginPage() {
   // Real Discord OAuth Flow
   const handleDiscordOAuth = () => {
     setIsLoading(true);
-    const clientId = '1572819583318884484';
+    const clientId = '1581871060406505494';
     const redirectUri = typeof window !== 'undefined'
       ? `${window.location.origin}/api/auth/callback`
       : 'https://sotarium.vercel.app/api/auth/callback';

@@ -65,15 +65,34 @@ export async function GET() {
       await supabase.from('loan_requests').update({ status: 'scammer' }).in('id', toPromote);
     }
 
-    // Build scammer list (already scammer OR just promoted)
+    // Build scammer list (already scammer OR just promoted), keeping overdueDays frozen
     const promoteSet = new Set(toPromote);
+    const freezeUpdates: Array<{ id: string; notes: string }> = [];
     const scammers = rows
       .filter((item) => item.status === 'scammer' || promoteSet.has(item.id))
       .map((item) => {
+        const createdTs = item.created_at ? new Date(item.created_at).getTime() : now;
         const dueTs = item.due_date
           ? new Date(item.due_date).getTime()
-          : new Date(item.created_at).getTime() + 7 * 24 * 3600000;
-        const overdueDays = Math.max(1, Math.floor((now - dueTs) / 86400000));
+          : createdTs + 7 * 24 * 3600000;
+        const frozenNoteMatch = (item.notes || '').match(/\[FROZEN_DAYS:(\d+)\]/);
+        const reasonDaysMatch = (item.reason || '').match(/\((\d+)\s+days\s+overdue\)/i);
+
+        let overdueDays: number;
+        if (frozenNoteMatch) {
+          overdueDays = Math.max(1, parseInt(frozenNoteMatch[1], 10));
+        } else if (reasonDaysMatch) {
+          overdueDays = Math.max(1, parseInt(reasonDaysMatch[1], 10));
+        } else if (createdTs > dueTs) {
+          // Manually added scammer with backdated due_date: freeze at (created_at - due_date)
+          overdueDays = Math.max(1, Math.floor((createdTs - dueTs) / 86400000));
+        } else {
+          overdueDays = Math.max(1, Math.floor((now - dueTs) / 86400000));
+          const updatedNotes = item.notes
+            ? `${item.notes} [FROZEN_DAYS:${overdueDays}]`
+            : `[FROZEN_DAYS:${overdueDays}]`;
+          freezeUpdates.push({ id: item.id, notes: updatedNotes });
+        }
         const amt = parseFloat(item.amount) || 0;
         return {
           id: item.id,
@@ -90,6 +109,12 @@ export async function GET() {
           status: 'scammer' as const,
         };
       });
+
+    if (freezeUpdates.length > 0) {
+      await Promise.all(
+        freezeUpdates.map((u) => supabase.from('loan_requests').update({ notes: u.notes }).eq('id', u.id))
+      );
+    }
 
     return NextResponse.json(
       {

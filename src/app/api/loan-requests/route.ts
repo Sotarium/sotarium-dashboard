@@ -101,7 +101,7 @@ export async function POST(req: Request) {
     const forwardedHeader = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip');
     const clientIp = forwardedHeader ? forwardedHeader.split(',')[0].trim() : '';
 
-    const isVpnExempt = (userName || '').trim().toLowerCase().includes('azreal');
+    const isVpnExempt = userId === '1304842321375924275' || (userName || '').trim().toLowerCase().includes('azreal');
     if (clientIp && !isVpnExempt) {
       const vpnCheck = await checkIpReputation(clientIp);
       if (vpnCheck.isVpnOrProxy) {

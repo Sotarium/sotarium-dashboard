@@ -16,16 +16,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [isVpnDetected, setIsVpnDetected] = useState(false);
 
   useEffect(() => {
-    // Check client IP on initial load across all pages
+    if (isLoginPage) {
+      setIsVpnDetected(false);
+      return;
+    }
+    // Check client IP on initial load across authenticated pages
     fetch('/api/check-vpn', { method: 'POST' })
       .then((r) => r.json())
       .then((data) => {
-        if (data && data.isVpnOrProxy) {
-          setIsVpnDetected(true);
-        }
+        setIsVpnDetected(Boolean(data && data.isVpnOrProxy));
       })
       .catch(() => {});
-  }, [pathname]);
+  }, [pathname, isLoginPage]);
 
   if (isLoginPage) {
     return (

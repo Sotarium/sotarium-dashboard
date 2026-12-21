@@ -107,6 +107,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
+  // Re-sync user role/limitTier when navigating to /ask-loan so bypass changes apply immediately
+  useEffect(() => {
+    if (!isLoaded || !user || pathname !== '/ask-loan') return;
+    (async () => {
+      try {
+        const hwid = await getClientHWID();
+        const res = await fetch('/api/users/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hwid }),
+        });
+        if (res.ok) {
+          const synced = await res.json();
+          setUser(synced);
+          localStorage.setItem('sotarium_discord_session', JSON.stringify(synced));
+        }
+      } catch {}
+    })();
+  }, [isLoaded, pathname]);
+
   // Route protection
   useEffect(() => {
     if (!isLoaded) return;

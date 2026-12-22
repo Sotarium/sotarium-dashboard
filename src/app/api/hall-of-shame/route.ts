@@ -5,6 +5,8 @@ import { getLiveDiscordAvatar } from '@/lib/discord-avatar';
 import { getAuthenticatedSession } from '@/lib/session';
 
 const DISCORD_BOT_TOKEN = process.env.DISCORD_BOT_TOKEN || '';
+const HANDLE_CACHE = new Map<string, { handle: string; expiresAt: number }>();
+const HANDLE_TTL_MS = 10 * 60 * 1000;
 
 export async function GET() {
   try {
@@ -21,30 +23,43 @@ export async function GET() {
 
     // Resolve all avatars in parallel
     const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
-    const { data: dbUsers } = await supabase.from('users').select('id, avatar').in('id', userIds);
+    const { data: dbUsers } = await supabase.from('users').select('id, username, avatar').in('id', userIds);
     const dbAvatarMap: Record<string, string> = {};
-    (dbUsers || []).forEach((u) => { if (u.avatar) dbAvatarMap[u.id] = u.avatar; });
+    const dbUsernameMap: Record<string, string> = {};
+    (dbUsers || []).forEach((u) => {
+      if (u.avatar) dbAvatarMap[u.id] = u.avatar;
+      if (u.username) dbUsernameMap[u.id] = u.username;
+    });
 
     const avatarEntries = await Promise.all(
       userIds.map((uid) => getLiveDiscordAvatar(uid, dbAvatarMap[uid]).then((url) => [uid, url] as [string, string]))
     );
     const avatarMap = Object.fromEntries(avatarEntries);
 
-    // Resolve the current Discord handle for each unique user ID on every refresh.
+    // Resolve the Discord handle with in-memory TTL cache + DB fallback to avoid rate-limit flicker
     const handleEntries = await Promise.all(
       userIds.map(async (uid): Promise<[string, string | undefined]> => {
-        if (!/^\d{17,20}$/.test(uid) || !DISCORD_BOT_TOKEN) return [uid, undefined];
-        try {
-          const res = await fetch(`https://discord.com/api/v10/users/${uid}`, {
-            headers: { Authorization: `Bot ${DISCORD_BOT_TOKEN}` },
-            cache: 'no-store',
-          });
-          if (!res.ok) return [uid, undefined];
-          const discordUser = await res.json();
-          return [uid, typeof discordUser.username === 'string' ? discordUser.username : undefined];
-        } catch {
-          return [uid, undefined];
+        if (!/^\d{17,20}$/.test(uid)) return [uid, undefined];
+        const cached = HANDLE_CACHE.get(uid);
+        if (cached && cached.expiresAt > now) {
+          return [uid, cached.handle];
         }
+        if (DISCORD_BOT_TOKEN) {
+          try {
+            const res = await fetch(`https://discord.com/api/v10/users/${uid}`, {
+              headers: { Authorization: `Bot ${DISCORD_BOT_TOKEN}` },
+              cache: 'no-store',
+            });
+            if (res.ok) {
+              const discordUser = await res.json();
+              if (typeof discordUser.username === 'string' && discordUser.username) {
+                HANDLE_CACHE.set(uid, { handle: discordUser.username, expiresAt: now + HANDLE_TTL_MS });
+                return [uid, discordUser.username];
+              }
+            }
+          } catch {}
+        }
+        return [uid, cached?.handle || dbUsernameMap[uid]];
       })
     );
     const handleMap = Object.fromEntries(handleEntries);

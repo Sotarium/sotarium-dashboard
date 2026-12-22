@@ -179,16 +179,6 @@ export default function Sidebar({ isOpen, onClose }: { isOpen?: boolean; onClose
               </Link>
             </div>
 
-            {/* Earn */}
-            <div className="space-y-1">
-              <div className="relative z-10 px-3.5 text-[10px] font-bold text-neutral-500 uppercase tracking-[0.14em] mb-1.5">
-                Earn
-              </div>
-              <Link ref={setLinkRef('/referral')} href="/referral" onClick={onClose} className={navLinkClass('/referral')}>
-                <span>Affiliates</span>
-              </Link>
-            </div>
-
             {/* Manage */}
             {isAdmin && (
               <div className="space-y-1">
